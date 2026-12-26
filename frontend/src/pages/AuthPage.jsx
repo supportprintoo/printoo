@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { ArrowLeft, Chrome, Eye, EyeOff } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { api } from '../services/api.js';
 
 export function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register';
@@ -26,7 +27,8 @@ export function AuthPage({ mode = 'login' }) {
       } else {
         const data = await signIn(values.email, values.password);
         if (!data?.session) throw new Error('Sign-in did not create a session. Please try again.');
-        navigate(location.state?.from || '/owner');
+        const { data: currentUser } = await api.get('/auth/me');
+        navigate(currentUser.memberships?.length ? (location.state?.from || '/owner') : '/owner/setup', { replace: true });
       }
     } catch (submitError) {
       setError(submitError.message || 'Something went wrong. Please try again.');

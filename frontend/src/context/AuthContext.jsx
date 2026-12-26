@@ -47,8 +47,7 @@ export function AuthProvider({ children }) {
     },
     async signInWithGoogle(redirectPath = '/owner') {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const appOrigin = import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin;
-      const redirectTo = new URL(redirectPath, appOrigin).toString();
+      const redirectTo = new URL(redirectPath, window.location.origin).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo }
