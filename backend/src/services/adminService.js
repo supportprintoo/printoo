@@ -2,7 +2,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { AppError } from '../utils/http.js';
 
 function requireDatabase() {
-  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Supabase database access is not configured.');
+  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Application database access is not configured.');
 }
 
 function escapeLike(value) {

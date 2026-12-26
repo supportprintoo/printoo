@@ -8,7 +8,7 @@ import { calculateOrderPrice, loadPricingForShop } from './pricingService.js';
 import { hashTrackingToken } from '../utils/tokens.js';
 
 function requireDatabase() {
-  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Supabase database access is not configured.');
+  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Application database access is not configured.');
 }
 
 function createTrackingToken() {

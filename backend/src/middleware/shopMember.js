@@ -4,7 +4,7 @@ import { isShopMemberRecord } from '../utils/access.js';
 
 export async function requireShopMember(req, _res, next) {
   try {
-    if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Supabase database access is not configured.');
+    if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Application database access is not configured.');
     const shopId = req.query.shop_id || req.body?.shop_id;
     if (!shopId) throw new AppError(400, 'SHOP_ID_REQUIRED', 'A shop ID is required.');
     const { data, error } = await supabaseAdmin

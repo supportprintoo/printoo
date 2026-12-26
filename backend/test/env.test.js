@@ -4,6 +4,7 @@ import { getProductionEnvIssues } from '../src/config/env.js';
 
 const completeProductionConfig = {
   NODE_ENV: 'production',
+  DATABASE_URL: 'postgresql://railway:password@postgres.railway.internal:5432/railway',
   SUPABASE_URL: 'https://project.supabase.co',
   SUPABASE_ANON_KEY: 'anon-key',
   SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
@@ -19,9 +20,10 @@ test('production configuration accepts complete HTTPS credentials', () => {
 
 test('production configuration rejects missing Supabase credentials and insecure origins', () => {
   const issues = getProductionEnvIssues({ NODE_ENV: 'production', FRONTEND_ORIGIN: 'http://localhost:5173' });
-  assert.equal(issues.length, 2);
-  assert.match(issues[0], /Supabase/);
-  assert.match(issues[1], /HTTPS/);
+  assert.equal(issues.length, 3);
+  assert.match(issues[0], /Railway PostgreSQL/);
+  assert.match(issues[1], /Supabase/);
+  assert.match(issues[2], /HTTPS/);
 });
 
 test('production configuration rejects partially configured Razorpay credentials', () => {

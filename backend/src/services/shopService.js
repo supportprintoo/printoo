@@ -4,7 +4,7 @@ import { normalizeSlug } from '../utils/slug.js';
 
 function requireDatabase() {
   if (!supabaseAdmin) {
-    throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Supabase database access is not configured.');
+    throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Application database access is not configured.');
   }
 }
 

@@ -4,6 +4,8 @@ import { z } from 'zod';
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   FRONTEND_ORIGIN: z.string().url().default('http://localhost:5173'),
+  DATABASE_URL: z.string().url().optional(),
+  DATABASE_SSL: z.enum(['require', 'disable']).default('require'),
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_ANON_KEY: z.string().min(1).optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
@@ -22,11 +24,14 @@ export const hasSupabaseConfig = Boolean(
   env.SUPABASE_URL && env.SUPABASE_ANON_KEY && env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+export const hasDatabaseConfig = Boolean(env.DATABASE_URL);
+
 export const hasRazorpayConfig = Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET);
 
 export function getProductionEnvIssues(config = env) {
   if (config.NODE_ENV !== 'production') return [];
   const issues = [];
+  if (!config.DATABASE_URL) issues.push('DATABASE_URL is required for Railway PostgreSQL.');
   const supabaseValues = [config.SUPABASE_URL, config.SUPABASE_ANON_KEY, config.SUPABASE_SERVICE_ROLE_KEY];
   if (supabaseValues.some(Boolean) && supabaseValues.some((value) => !value)) issues.push('SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be configured together.');
   if (supabaseValues.some((value) => !value)) issues.push('Supabase production credentials are required.');

@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
-import { hasSupabaseConfig } from './config/env.js';
+import { hasDatabaseConfig, hasSupabaseConfig } from './config/env.js';
 import { supabaseAdmin } from './config/supabase.js';
 import { authRouter } from './routes/auth.js';
 import { shopsRouter } from './routes/shops.js';
@@ -30,10 +30,10 @@ app.get('/api/v1/health', (_req, res) => {
 
 app.get('/api/v1/ready', async (_req, res, next) => {
   try {
-    if (!hasSupabaseConfig || !supabaseAdmin) return res.status(503).json({ status: 'not_ready', checks: { supabase: false } });
+    if (!hasDatabaseConfig || !supabaseAdmin) return res.status(503).json({ status: 'not_ready', checks: { postgres: false, supabase_auth_storage: hasSupabaseConfig } });
     const { error } = await supabaseAdmin.from('shops').select('id', { head: true, count: 'exact' });
-    if (error) return res.status(503).json({ status: 'not_ready', checks: { supabase: false } });
-    return res.json({ status: 'ready', checks: { supabase: true } });
+    if (error) return res.status(503).json({ status: 'not_ready', checks: { postgres: false, supabase_auth_storage: hasSupabaseConfig } });
+    return res.json({ status: 'ready', checks: { postgres: true, supabase_auth_storage: hasSupabaseConfig } });
   } catch (error) {
     return next(error);
   }

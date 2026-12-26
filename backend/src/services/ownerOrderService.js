@@ -5,7 +5,7 @@ import { calculateOrderPrice, loadPricingForShop } from './pricingService.js';
 import { canTransition } from '../utils/orderStatus.js';
 
 function requireDatabase() {
-  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Supabase database access is not configured.');
+  if (!supabaseAdmin) throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Application database access is not configured.');
 }
 
 function mapOrder(order) {

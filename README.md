@@ -1,6 +1,6 @@
-# PrintEase
+# Printoo
 
-PrintEase is a multi-tenant SaaS platform for QR-based document printing. Customers scan a shop QR code, upload documents and submit print orders; shop teams manage pricing and fulfilment from a protected dashboard.
+Printoo is a multi-tenant SaaS platform for QR-based document printing. Customers scan a shop QR code, upload documents and submit print orders; shop teams manage pricing and fulfilment from a protected dashboard.
 
 ## Current implementation
 
@@ -9,7 +9,7 @@ Phases 1–8 are implemented as a deployment-ready application foundation:
 - React/Vite/Tailwind customer and owner shell in `frontend/`.
 - Express REST API in `backend/`, versioned under `/api/v1`.
 - Supabase Auth integration with server-side bearer-token verification.
-- PostgreSQL migration for the multi-tenant domain model and Row Level Security policies.
+- Railway PostgreSQL adapter and schema for the multi-tenant domain model. Supabase remains the private document-storage provider during this staged migration.
 - Shop registration, shop membership/role lookup, public shop lookup, and authenticated owner setup flow.
 - Mobile customer order flow with multi-document upload, per-document print settings, backend price quotes, secure order submission and token-based tracking.
 - Owner pricing setup for B&W/colour sides and optional paper-size surcharges.
@@ -22,13 +22,13 @@ Phases 1–8 are implemented as a deployment-ready application foundation:
 ## Prerequisites
 
 - Node.js 20+
-- A Supabase project with email/password authentication enabled
-- The Supabase SQL editor or Supabase CLI for applying migrations
+- A Railway PostgreSQL service
+- A Supabase project with email/password authentication enabled and a private `printease-documents` storage bucket
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` for backend variables, and copy `frontend/.env.example` to `frontend/.env` for Vite variables. Provide the Supabase project URL and anon key in both files; keep the service-role key only in the root backend `.env`.
-2. Apply `database/migrations/202612230001_initial_schema.sql`, then the numbered forward migrations in `database/migrations/` in order, including customer document retention migration `202612230005_customer_document_retention.sql`.
+1. Copy `.env.example` to `.env` for backend variables, and copy `frontend/.env.example` to `frontend/.env` for Vite variables. Provide the Railway `DATABASE_URL` and Supabase project URL/anon key in the backend; keep the service-role key only in the backend `.env`.
+2. Apply `database/railway/001_printoo_schema.sql` to Railway PostgreSQL. The old files in `database/migrations/` are the Supabase/Postgres history and should not be applied to the Railway database because they include Supabase-specific Auth/RLS/storage dependencies.
 3. Install dependencies with `npm install`.
 4. Start both applications with `npm run dev`.
 
