@@ -3,8 +3,17 @@ import { createClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const isSupabaseConfigured = Boolean(url && anonKey);
+const hasSupabaseConfig = Boolean(url && anonKey);
 
-export const supabase = isSupabaseConfigured
-  ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } })
-  : null;
+let supabaseClient = null;
+
+if (hasSupabaseConfig) {
+  try {
+    supabaseClient = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  } catch (error) {
+    console.error('Printoo Supabase configuration is invalid.', error);
+  }
+}
+
+export const supabase = supabaseClient;
+export const isSupabaseConfigured = Boolean(supabaseClient);
