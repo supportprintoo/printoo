@@ -19,6 +19,22 @@ The Railway schema intentionally does not create Supabase `auth.users` foreign k
 3. Create the first platform administrator in Supabase Auth, then insert that verified user UUID into `public.platform_admins` in Railway PostgreSQL using a protected SQL session. Do not expose service-role credentials to the browser.
 4. Configure the Auth Site URL and redirect URLs for the production frontend, including the Vercel preview URL used for release testing.
 
+Email/password and Google sign-in are both wired into the Printoo login/register screen. For email sign-in, enable the **Email** provider in Supabase Authentication and choose whether email confirmation is required. For Google sign-in:
+
+1. In Google Cloud Console, create a Web OAuth client.
+2. Add the Supabase callback URL `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI.
+3. In Supabase Dashboard → Authentication → Providers → Google, enable Google and enter the Google Client ID and Client Secret.
+4. In Supabase Dashboard → Authentication → URL Configuration, set the Site URL to the frontend URL and allow these exact redirects:
+
+```text
+http://localhost:5173/owner/setup
+http://localhost:5173/owner
+https://<your-vercel-domain>/owner/setup
+https://<your-vercel-domain>/owner
+```
+
+The registration page sends a new Google user directly to `/owner/setup`, where the authenticated user can create the shop. The app uses Supabase's browser OAuth flow with an explicit `redirectTo`; those URLs must be present in the Supabase allow-list.
+
 ## 3. Railway API service
 
 Create a Railway service from the repository root. The included `railway.json` uses:

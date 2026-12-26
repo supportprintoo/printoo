@@ -39,6 +39,15 @@ export function AuthProvider({ children }) {
       if (error) throw error;
       return data;
     },
+    async signInWithGoogle(redirectPath = '/owner') {
+      if (!supabase) throw new Error('Supabase is not configured.');
+      const redirectTo = new URL(redirectPath, window.location.origin).toString();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo }
+      });
+      if (error) throw error;
+    },
     async signOut() {
       if (supabase) await supabase.auth.signOut();
     }

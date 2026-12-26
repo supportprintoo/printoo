@@ -9,6 +9,7 @@ Phases 1–8 are implemented as a deployment-ready application foundation:
 - React/Vite/Tailwind customer and owner shell in `frontend/`.
 - Express REST API in `backend/`, versioned under `/api/v1`.
 - Supabase Auth integration with server-side bearer-token verification.
+- Email/password and Google OAuth owner authentication; Google registration redirects into the shop setup flow.
 - Railway PostgreSQL adapter and schema for the multi-tenant domain model. Supabase remains the private document-storage provider during this staged migration.
 - Shop registration, shop membership/role lookup, public shop lookup, and authenticated owner setup flow.
 - Mobile customer order flow with multi-document upload, per-document print settings, backend price quotes, secure order submission and token-based tracking.
