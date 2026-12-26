@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, Store } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { supabase } from '../lib/supabase.js';
 
 export function ShopSetupPage() {
+  const navigate = useNavigate();
   const [createdShop, setCreatedShop] = useState(null);
   const [existingShops, setExistingShops] = useState([]);
   const [error, setError] = useState('');
@@ -27,8 +29,8 @@ export function ShopSetupPage() {
         if (!data.session) return setError('Your owner session has expired. Please sign in again.');
       }
       const { data } = await api.post('/shops', values);
-      setCreatedShop(data.shop);
       setExistingShops((current) => [...current, { role: 'owner', shops: data.shop }]);
+      navigate('/owner/pricing', { state: { shop: data.shop, firstSetup: true } });
     } catch (submitError) {
       const apiError = submitError.response?.data?.error;
       setError(apiError?.message || (submitError.response ? `Shop creation failed with HTTP ${submitError.response.status}.` : 'The API could not be reached. Please refresh and try again.'));
