@@ -53,7 +53,6 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: hidden; }
 .landing-preview-glow { position: absolute; inset: 8% -5% -6% 8%; border-radius: 3rem; background: linear-gradient(120deg, rgba(34, 211, 238, 0.32), rgba(79, 70, 229, 0.22)); filter: blur(34px); }
 .landing-float-card { animation: printoo-drift 5s ease-in-out infinite; }
 .landing-float-card-delay { animation-delay: -2.3s; }
-.demo-preview { background: radial-gradient(circle at 80% 0%, rgba(224, 231, 255, 0.75), transparent 30%), linear-gradient(180deg, #f8fdff 0%, #f1f7fc 100%) !important; }
 .dashboard-shell { background: radial-gradient(circle at 80% -5%, rgba(165, 243, 252, 0.35), transparent 25%), radial-gradient(circle at 10% 30%, rgba(224, 231, 255, 0.48), transparent 28%), linear-gradient(180deg, #f9fdff 0%, #f1f7fc 100%); }
 .dashboard-shell main { min-height: calc(100vh - 65px); }
 

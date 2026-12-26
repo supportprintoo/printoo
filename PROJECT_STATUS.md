@@ -10,6 +10,7 @@ Updated: 2026-12-26
 - [x] Phase 3/4 owner operations: real order dashboard, protected order detail, status transitions/history, short-lived signed document URLs, one-tap print-only document action, audited price revisions and retryable storage cleanup worker.
 - [x] Document privacy controls: customer-selected 2/4/5/7/10 minute per-file retention, customer manual deletion from tracking, and one-minute cleanup cadence.
 - [x] Owner authentication UI: email/password plus Google OAuth redirect into the shop setup flow.
+- [x] Public entry flow: removed seeded demo routes/options; owners now use real email/password registration or Google OAuth and return through `/login` with the same account.
 
 ## Pending phases
 
@@ -44,7 +45,7 @@ Updated: 2026-12-26
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
 - Deployment: GitHub repository `supportprintoo/printoo` is connected; Railway backend is live at `https://printeasebackend-production.up.railway.app`; Railway frontend is live at `https://printeasefrontend-production.up.railway.app`; production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and the release runbook are in place.
 - QR rollout: owner QR page generates permanent shop-slug PNG/SVG codes, supports copy/download/print, and does not encode customer or document data.
-- Visual system: refreshed landing page, demo preview and owner shell with glass surfaces, gradient accents, animated ambient motion, expanded product/how-it-works/security descriptions, responsive mobile/tablet layouts, mobile owner navigation, keyboard focus styling and reduced-motion support.
+- Visual system: refreshed landing page and owner shell with glass surfaces, gradient accents, animated ambient motion, expanded product/how-it-works/security descriptions, responsive mobile/tablet layouts, mobile owner navigation, keyboard focus styling and reduced-motion support.
 - Regression coverage: tenant-role helpers, admin validation, cleanup success/retry behavior, payment HMAC, file signatures, pricing and order transitions are automated; browser smoke checks cover mobile home layout, desktop login layout and protected admin routing.
 
 ## Verification
