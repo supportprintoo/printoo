@@ -13,6 +13,9 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
+    }).catch(() => {
+      setSession(null);
+      setLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -30,18 +33,22 @@ export function AuthProvider({ children }) {
     isConfigured: isSupabaseConfigured,
     async signIn(email, password) {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      setSession(data.session);
+      return data;
     },
     async signUp(email, password) {
       if (!supabase) throw new Error('Supabase is not configured.');
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
+      if (data.session) setSession(data.session);
       return data;
     },
     async signInWithGoogle(redirectPath = '/owner') {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const redirectTo = new URL(redirectPath, window.location.origin).toString();
+      const appOrigin = import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin;
+      const redirectTo = new URL(redirectPath, appOrigin).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo }

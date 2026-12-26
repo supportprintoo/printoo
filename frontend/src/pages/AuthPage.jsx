@@ -24,7 +24,8 @@ export function AuthPage({ mode = 'login' }) {
         if (data.session) navigate('/owner/setup');
         else setMessage('Account created. Verify your email, then sign in with this same email to finish setting up your shop.');
       } else {
-        await signIn(values.email, values.password);
+        const data = await signIn(values.email, values.password);
+        if (!data?.session) throw new Error('Sign-in did not create a session. Please try again.');
         navigate(location.state?.from || '/owner');
       }
     } catch (submitError) {
