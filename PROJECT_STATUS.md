@@ -9,6 +9,7 @@ Updated: 2026-12-26
 - [x] Phase 2 pricing prerequisite: owner-only shop pricing API and UI for print rates and optional paper-size surcharges.
 - [x] Phase 3/4 owner operations: real order dashboard, protected order detail, status transitions/history, short-lived signed document URLs, one-tap print-only document action, audited price revisions and retryable storage cleanup worker.
 - [x] Document privacy controls: customer-selected 2/4/5/7/10 minute per-file retention, customer manual deletion from tracking, and one-minute cleanup cadence.
+- [x] Owner authentication UI: email/password plus Google OAuth redirect into the shop setup flow.
 
 ## Pending phases
 
@@ -36,6 +37,7 @@ Updated: 2026-12-26
 ## Integration status
 
 - Supabase Auth: implemented in frontend and backend, pending project credentials.
+- Google Auth: browser OAuth flow implemented; Supabase Google provider, Google Cloud client credentials and redirect allow-list still require configuration.
 - Railway PostgreSQL: adapter and schema authored; schema execution and live connection verification are pending in the Railway project.
 - Supabase Storage: private bucket, backend upload path, signed owner URLs and cleanup worker implemented; requires live Supabase configuration to execute.
 - Document privacy: owner print action opens a short-lived signed URL in a print-only browser view without a download control; customers can choose 2/4/5/7/10 minutes or delete files immediately from the tracking link.
