@@ -1,10 +1,10 @@
-# PrintEase Project Status
+# Printoo Project Status
 
-Updated: 2026-12-23
+Updated: 2026-12-26
 
 ## Completed phases
 
-- [x] Phase 1 foundation: monorepo scaffolding, Supabase configuration, initial database schema/RLS, authenticated shop registration, role-aware API middleware, and owner setup UI.
+- [x] Phase 1 foundation: monorepo scaffolding, Supabase-ready configuration, initial database schema/RLS, authenticated shop registration, role-aware API middleware, and owner setup UI.
 - [x] Phase 2 customer portal: mobile shop page, multi-document upload, content validation, PDF page counting, per-document settings, customer details, price estimate, order creation and secure tracking token.
 - [x] Phase 2 pricing prerequisite: owner-only shop pricing API and UI for print rates and optional paper-size surcharges.
 - [x] Phase 3/4 owner operations: real order dashboard, protected order detail, status transitions/history, short-lived signed document URLs, one-tap print-only document action, audited price revisions and retryable storage cleanup worker.
@@ -15,7 +15,7 @@ Updated: 2026-12-23
 - [x] Phase 5: Razorpay checkout creation, server-side verification, webhook idempotency and counter-payment reconciliation.
 - [x] Phase 6: server-authorized super admin panel, shop moderation, subscriptions and platform analytics.
 - [x] Phase 7: authorization, storage cleanup, payment and responsive regression tests.
-- [x] Phase 8: deployment configuration, production readiness checks, domain runbook and owner QR rollout.
+- [ ] Phase 8: deployment configuration and production readiness checks are prepared; live Supabase/Razorpay/Vercel configuration remains.
 
 ## Known limitations
 
@@ -23,7 +23,8 @@ Updated: 2026-12-23
 - Email confirmation settings can require a user to verify email and sign in before completing shop setup.
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
-- External deployment is not executed from this workspace: production Supabase, Vercel, Railway, DNS and Razorpay accounts still require owner credentials and release approval.
+- Railway GitHub integration and a backend service were created, but the service still needs its final runtime settings and production environment variables before it is healthy.
+- Production Supabase, Vercel, DNS and Razorpay accounts still require owner credentials and release approval.
 
 ## Database migration status
 
@@ -42,7 +43,7 @@ Updated: 2026-12-23
 - Document privacy: owner print action opens a short-lived signed URL in a print-only browser view without a download control; customers can choose 2/4/5/7/10 minutes or delete files immediately from the tracking link.
 - Razorpay: implemented behind environment variables; requires live keys and webhook configuration.
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
-- Deployment: Vercel SPA rewrite, Railway service configuration, production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and a production release runbook are in place.
+- Deployment: GitHub repository `supportprintoo/printoo` is connected; Railway backend service/domain exists at `printeasebackend-production.up.railway.app`; Vercel SPA rewrite, production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and the release runbook are in place.
 - QR rollout: owner QR page generates permanent shop-slug PNG/SVG codes, supports copy/download/print, and does not encode customer or document data.
 - Visual system: refreshed landing page, demo preview and owner shell with glass surfaces, gradient accents, animated ambient motion, expanded product/how-it-works/security descriptions, responsive mobile/tablet layouts, mobile owner navigation, keyboard focus styling and reduced-motion support.
 - Regression coverage: tenant-role helpers, admin validation, cleanup success/retry behavior, payment HMAC, file signatures, pricing and order transitions are automated; browser smoke checks cover mobile home layout, desktop login layout and protected admin routing.
@@ -52,10 +53,11 @@ Updated: 2026-12-23
 - `npm test`: passed (21 backend unit tests covering tenant access, admin validation, storage cleanup success/retry, production env validation, customer retention validation, slug normalization, file signatures, pricing, status transitions, cleanup configuration and payment HMAC verification).
 - `npm run build`: passed for frontend and backend.
 - Visual refresh build: passed; the existing non-blocking Vite bundle-size warning remains.
-- API smoke test: `GET /api/v1/health` returned `{"status":"ok","service":"printease-api"}`; `/api/v1/ready` correctly returned 503 without Supabase credentials; order validation returned a safe structured 400 response.
+- Local API smoke test: `GET /api/v1/health` returned `{"status":"ok","service":"printease-api"}`; `/api/v1/ready` correctly returned 503 without Supabase credentials; order validation returned a safe structured 400 response.
+- Railway smoke test: the generated domain is currently unhealthy until the backend runtime settings and environment variables are finalized.
 - Frontend build emits a non-blocking bundle-size warning for the main application chunk; PDF parsing is lazy-loaded into a separate chunk.
 - `npm install` reported one high-severity dependency advisory; the registry audit endpoint was unavailable during the follow-up check, so this should be rechecked in CI before deployment.
 
 ## Next development task
 
-Apply the release runbook in `docs/deployment.md` using production Supabase, Railway, Vercel, DNS and Razorpay credentials, then execute staging payment/upload/cleanup acceptance tests before the first production QR print batch.
+Apply the release runbook in `docs/deployment.md` using production Supabase, Railway, Vercel, DNS and Razorpay credentials; fix the Railway service to use `npm run build` / `npm run start` inside `/backend`; then execute staging payment/upload/cleanup acceptance tests before the first production QR print batch.
