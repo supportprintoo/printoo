@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+
+export function AuthPage({ mode = 'login' }) {
+  const isRegister = mode === 'register';
+  const { signIn, signUp, isConfigured } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const { register, handleSubmit, formState: { isSubmitting } } = useForm();
+
+  async function submit(values) {
+    setError(''); setMessage('');
+    try {
+      if (isRegister) {
+        const data = await signUp(values.email, values.password);
+        if (data.session) {
+          navigate('/owner/setup');
+        } else {
+          setMessage('Account created. Verify your email, then sign in to finish setting up your shop.');
+        }
+      } else {
+        await signIn(values.email, values.password);
+        navigate(location.state?.from || '/owner');
+      }
+    } catch (submitError) {
+      setError(submitError.message || 'Something went wrong. Please try again.');
+    }
+  }
+
+  return <div className="grid min-h-screen bg-slate-50 lg:grid-cols-[0.9fr_1.1fr]">
+    <div className="hidden bg-ink p-10 text-white lg:flex lg:flex-col lg:justify-between"><BrandMark /><div className="max-w-md"><div className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-brand-100">Print shop workspace</div><h1 className="text-4xl font-bold leading-tight">Your shop, ready for the next order.</h1><p className="mt-5 leading-7 text-slate-300">Start with a secure owner account. We’ll build the QR, pricing and order tools around your shop.</p></div><div className="text-sm text-slate-400">Scan. Upload. Print.</div></div>
+    <div className="flex items-center justify-center p-6"><div className="w-full max-w-md"><Link to="/" className="mb-10 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-ink"><ArrowLeft size={16} /> Back to home</Link><BrandMark /><h2 className="mt-10 text-3xl font-bold tracking-tight text-ink">{isRegister ? 'Create your owner account' : 'Welcome back'}</h2><p className="mt-2 text-slate-500">{isRegister ? 'The first step to bringing your shop online.' : 'Sign in to manage your Printoo workspace.'}</p>{!isConfigured && <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">Supabase is not configured yet. Add the frontend variables from <code>.env.example</code> before using authentication.</div>}{message && <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</div>}{error && <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}<form onSubmit={handleSubmit(submit)} className="mt-8 space-y-5"><Field label="Email address" type="email" {...register('email', { required: true })} /><div><label className="mb-2 block text-sm font-medium text-slate-700">Password</label><div className="relative"><input type={showPassword ? 'text' : 'password'} className="input pr-11" {...register('password', { required: true, minLength: 8 })} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Toggle password visibility">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div><button disabled={!isConfigured || isSubmitting} className="w-full rounded-xl bg-brand-600 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? 'Working…' : isRegister ? 'Create account' : 'Sign in'}</button></form><p className="mt-7 text-center text-sm text-slate-500">{isRegister ? 'Already have an account?' : 'Need an owner account?'} <Link to={isRegister ? '/login' : '/register'} className="font-semibold text-brand-700 hover:text-brand-900">{isRegister ? 'Sign in' : 'Register a shop'}</Link></p></div></div>
+  </div>;
+}
+
+const Field = ({ label, ...props }) => <div><label className="mb-2 block text-sm font-medium text-slate-700">{label}</label><input className="input" {...props} /></div>;

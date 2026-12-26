@@ -1,0 +1,3 @@
+-- Intentionally empty. PrintEase must not seed universal prices or a shared demo shop.
+-- Use a controlled bootstrap process to add the first platform admin after the
+-- corresponding Supabase Auth user has been created.

@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, LoaderCircle, Pencil, Printer, Save, X } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../services/api.js';
+import { formatDate, formatINR, getPrimaryShop, statusLabel } from '../services/owner.js';
+import { StatusBadge } from '../components/StatusBadge.jsx';
+
+const nextSteps = { new: 'accepted', accepted: 'printing', printing: 'ready', ready: 'completed' };
+const editableKeys = ['copies', 'color_mode', 'sides', 'paper_size', 'orientation', 'page_selection'];
+
+export function OwnerOrderPage() {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [shop, setShop] = useState(null);
+  const [order, setOrder] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [editItems, setEditItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState('');
+
+  async function load() {
+    try {
+      const currentShop = shop || await getPrimaryShop();
+      setShop(currentShop);
+      const shopId = searchParams.get('shop_id') || currentShop?.id;
+      const { data } = await api.get(`/owner/orders/${id}?shop_id=${shopId}`);
+      setOrder(data.order);
+      setEditItems(data.order.items.map((item) => ({ ...item })));
+    } catch (loadError) {
+      setError(loadError.response?.data?.error?.message || 'Unable to load this order.');
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { load(); }, [id]);
+
+  async function changeStatus(status) {
+    setWorking(true); setError('');
+    try { await api.patch(`/owner/orders/${id}/status`, { shop_id: shop.id, status }); await load(); } catch (statusError) { setError(statusError.response?.data?.error?.message || 'Status could not be updated.'); } finally { setWorking(false); }
+  }
+
+  async function saveRevision() {
+    setWorking(true); setError('');
+    try { await api.patch(`/owner/orders/${id}`, { shop_id: shop.id, items: editItems.map((item) => Object.fromEntries(editableKeys.map((key) => [key, item[key]]).concat([['id', item.id]]))) }); setEditing(false); await load(); } catch (revisionError) { setError(revisionError.response?.data?.error?.message || 'The revised settings could not be saved.'); } finally { setWorking(false); }
+  }
+
+  async function markCounterPayment() {
+    setWorking(true); setError('');
+    try { await api.post(`/owner/orders/${id}/payment/counter`, { shop_id: shop.id }); await load(); } catch (paymentError) { setError(paymentError.response?.data?.error?.message || 'The counter payment could not be recorded.'); } finally { setWorking(false); }
+  }
+
+  const canCancel = order && !['completed', 'cancelled'].includes(order.status);
+  const next = order ? nextSteps[order.status] : null;
+  if (loading) return <div className="grid min-h-screen place-items-center text-slate-500"><LoaderCircle className="animate-spin text-brand-600" /></div>;
+  if (!order) return <div className="p-10 text-center text-red-600">{error || 'Order not found.'}</div>;
+  return <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10"><div className="no-print flex items-center gap-3"><button onClick={() => navigate('/owner/orders')} className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-ink"><ArrowLeft size={19} /></button><Link to="/owner/orders" className="text-sm font-medium text-slate-500 hover:text-ink">Back to orders</Link></div><div className="mt-7 flex flex-wrap items-start justify-between gap-4"><div><div className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-600">{shop?.name}</div><div className="mt-2 flex items-center gap-3"><h1 className="text-3xl font-bold tracking-tight text-ink">{order.order_number}</h1><StatusBadge status={order.status} /></div><p className="mt-2 text-sm text-slate-500">Submitted {formatDate(order.submitted_at)} by {order.customer_name}</p></div><div className="no-print flex flex-wrap gap-2">{next && <button disabled={working} onClick={() => changeStatus(next)} className="rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Mark {statusLabel(next)}</button>}{canCancel && <button disabled={working} onClick={() => changeStatus('cancelled')} className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel</button>}<button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-white"><Printer size={17} /> Print view</button></div></div>{error && <div className="no-print mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}<div className="mt-8 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]"><div className="space-y-5"><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-semibold text-ink">Documents and print settings</h2>{!editing && <button onClick={() => setEditing(true)} className="no-print inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><Pencil size={15} /> Edit</button>}</div><div className="mt-4 space-y-4">{(editing ? editItems : order.items).map((item, index) => { const file = order.files.find((entry) => entry.id === order.items[index]?.order_file_id); return <ItemCard key={item.id} item={item} file={file} editing={editing} onChange={(key, value) => setEditItems((items) => items.map((entry) => entry.id === item.id ? { ...entry, [key]: value } : entry))} onOpen={() => file?.signed_url && window.open(file.signed_url, '_blank', 'noopener,noreferrer')} />; })}</div>{editing && <div className="no-print mt-5 flex justify-end gap-2"><button onClick={() => { setEditing(false); setEditItems(order.items.map((item) => ({ ...item }))); }} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600"><X size={15} className="mr-1 inline" /> Cancel</button><button disabled={working} onClick={saveRevision} className="rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Save size={15} className="mr-1 inline" /> Save revised settings</button></div>}</section><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Order timeline</h2><div className="mt-4 space-y-4">{(order.status_history ?? []).map((event, index) => <div key={`${event.created_at}-${index}`} className="flex gap-3"><div className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Check size={14} /></div><div><div className="text-sm font-medium text-ink">{statusLabel(event.to_status)}</div><div className="mt-1 text-xs text-slate-400">{formatDate(event.created_at)}{event.note ? ` · ${event.note}` : ''}</div></div></div>)}</div></section></div><aside className="space-y-5"><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Customer</h2><div className="mt-4 space-y-3 text-sm"><Info label="Name" value={order.customer_name} /><Info label="Mobile" value={order.customer_mobile} /><Info label="Email" value={order.customer_email || 'Not provided'} /><Info label="Collection" value={order.collection_preference || 'Not specified'} /><Info label="Instructions" value={order.special_instructions || 'None'} /></div></section><section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Price and payment</h2><div className="mt-4 space-y-3 text-sm"><Info label="Original price" value={formatINR(order.original_total ?? order.estimated_total)} /><Info label="Current price" value={formatINR(order.revised_total ?? order.locked_total)} /><Info label="Payment" value={`${order.payment_method} · ${order.payment_status}`} />{order.payment_method === 'counter' && order.payment_status !== 'paid' && <button disabled={working} onClick={markCounterPayment} className="no-print mt-2 w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">{working ? 'Saving…' : 'Mark payment received'}</button>}</div></section></aside></div></div>;
+}
+
+function printDocument(signedUrl, fileName) {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+  printWindow.opener = null;
+  printWindow.document.title = `Printoo · ${fileName}`;
+  const frame = printWindow.document.createElement('iframe');
+  frame.src = signedUrl;
+  frame.title = fileName;
+  frame.style.cssText = 'border:0;width:100%;height:100vh;';
+  frame.onload = () => window.setTimeout(() => printWindow.print(), 450);
+  printWindow.document.body.style.margin = '0';
+  printWindow.document.body.appendChild(frame);
+}
+
+function ItemCard({ item, file, editing, onChange }) { return <div className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="font-semibold text-ink">{file?.original_name || item.description}</div><div className="mt-1 text-xs text-slate-400">{file?.page_count ? `${file.page_count} pages` : 'Page count unavailable'} · {formatINR(item.line_total)}</div></div>{file?.signed_url && <button onClick={() => printDocument(file.signed_url, file.original_name)} className="no-print inline-flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100"><Printer size={14} /> Print document</button>}</div>{editing ? <div className="mt-4 grid gap-3 sm:grid-cols-2"><EditSelect label="Colour" value={item.color_mode} onChange={(value) => onChange('color_mode', value)} options={[["bw", "Black & white"], ["color", "Colour"]]} /><EditSelect label="Sides" value={item.sides} onChange={(value) => onChange('sides', value)} options={[["single", "Single-sided"], ["double", "Double-sided"]]} /><EditSelect label="Paper size" value={item.paper_size} onChange={(value) => onChange('paper_size', value)} options={[["a4", "A4"], ["a3", "A3"], ["legal", "Legal"]]} /><EditSelect label="Orientation" value={item.orientation} onChange={(value) => onChange('orientation', value)} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} /><EditField label="Copies" type="number" min="1" max="100" value={item.copies} onChange={(event) => onChange('copies', Number(event.target.value))} /><EditField label="Page selection" value={item.page_selection} onChange={(event) => onChange('page_selection', event.target.value)} /></div> : <div className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4"><Mini label="Copies" value={item.copies} /><Mini label="Colour" value={item.color_mode === 'bw' ? 'B&W' : 'Colour'} /><Mini label="Sides" value={item.sides === 'double' ? 'Double' : 'Single'} /><Mini label="Paper" value={item.paper_size.toUpperCase()} /></div>}</div>; }
+function EditSelect({ label, value, onChange, options }) { return <label className="text-sm font-medium text-slate-700">{label}<select className="input mt-2" value={value} onChange={(event) => onChange(event.target.value)}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>; }
+function EditField({ label, ...props }) { return <label className="text-sm font-medium text-slate-700">{label}<input className="input mt-2" {...props} /></label>; }
+function Mini({ label, value }) { return <div className="rounded-lg bg-slate-50 p-2.5"><div className="text-[10px] uppercase tracking-wider text-slate-400">{label}</div><div className="mt-1 font-semibold capitalize text-ink">{value}</div></div>; }
+function Info({ label, value }) { return <div><div className="text-xs uppercase tracking-wider text-slate-400">{label}</div><div className="mt-1 break-words font-medium capitalize text-ink">{value}</div></div>; }

@@ -1,0 +1,82 @@
+# PrintEase deployment runbook
+
+This repository is structured for a Vercel frontend, a Railway API/worker service and Supabase Auth/Postgres/Storage. External deployment is intentionally not performed from this workspace because it requires the project owner’s accounts, domains and production secrets.
+
+## 1. Supabase production project
+
+1. Create a production Supabase project and enable email/password Auth.
+2. Apply `database/migrations/202612230001_initial_schema.sql` through `202612230005_customer_document_retention.sql` in order using a controlled migration workflow.
+3. Confirm the `printease-documents` bucket is private.
+4. Create the first platform administrator in Supabase Auth, then insert that verified user UUID into `public.platform_admins` using a protected SQL session. Do not expose service-role credentials to the browser.
+5. Configure the Auth Site URL and redirect URLs for the production frontend, including the Vercel preview URL used for release testing.
+
+## 2. Railway API service
+
+Create a Railway service from the repository root. The included `railway.json` uses:
+
+- Build: `npm ci`
+- Start: `npm --workspace backend run start`
+- Liveness: `/api/v1/health`
+
+Railway’s current configuration-as-code guidance favors a `.railway/railway.ts` definition for newly created services. The checked-in `railway.json` remains a readable compatibility configuration; if the Railway project creates a new service that requires the newer IaC format, mirror these same build, start, healthcheck and restart settings there.
+
+Set these Railway variables:
+
+```text
+NODE_ENV=production
+FRONTEND_ORIGIN=https://printease.in
+SUPABASE_URL=...
+SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...
+RAZORPAY_KEY_ID=...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
+RAZORPAY_API_BASE_URL=https://api.razorpay.com
+CLEANUP_ENABLED=true
+CLEANUP_CRON=* * * * *
+```
+
+Railway supplies `PORT`; the API listens on it. Keep the service at one replica while `CLEANUP_ENABLED=true`, or move cleanup to a dedicated single-replica worker before horizontally scaling the API so multiple schedulers do not process the same batch unnecessarily. Use `/api/v1/ready` for an operational readiness check after migrations and credentials are in place.
+
+Do not run database migrations automatically in the web service start command. Apply and verify migrations before promoting a release.
+
+## 3. Vercel frontend
+
+Set the Vercel project root directory to `frontend/`:
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- `VITE_API_BASE_URL=https://api.printease.in/api/v1`
+- `VITE_PUBLIC_APP_URL=https://printease.in`
+- `VITE_SUPABASE_URL=...`
+- `VITE_SUPABASE_ANON_KEY=...`
+
+`frontend/vercel.json` rewrites client-side React Router paths to `index.html`, so direct visits to `/shop/:slug`, `/order/:token` and `/admin` do not become static-host 404s.
+
+## 4. Domains and payment webhook
+
+1. Point `printease.in` (and the chosen `www` policy) to Vercel.
+2. Point `api.printease.in` to Railway and use HTTPS.
+3. Set `FRONTEND_ORIGIN` to the exact frontend origin; do not use `*` with credentialed CORS.
+4. Configure the Razorpay webhook URL as `https://api.printease.in/api/v1/payments/razorpay/webhook` and keep the webhook secret equal to `RAZORPAY_WEBHOOK_SECRET`.
+5. Verify the webhook with a test payment before enabling online payments for shops.
+
+## 5. QR rollout
+
+Shop slugs are permanent public identifiers. After a shop is configured, an owner can open `/owner/qr` to generate the shop QR, download PNG/SVG assets, copy the URL, or print a poster. The QR contains only `https://printease.in/shop/<slug>`; it never contains customer, order or document data.
+
+Before printing a production batch, verify:
+
+- the QR resolves on a phone using mobile data;
+- the shop is active and has at least one configured price rule;
+- the shop’s retention and payment settings are visible as intended;
+- the printed QR still resolves after a frontend deployment.
+
+## 6. Release checklist
+
+- `npm ci`, `npm test` and `npm run build` pass in CI.
+- `/api/v1/health` returns `200` and `/api/v1/ready` returns `200` after Supabase is reachable.
+- Supabase migrations are applied in order and the storage bucket is private.
+- No service-role, Razorpay secret or webhook secret is present in Vercel variables.
+- Customer QR, order upload, owner signed-document access, payment verification and cleanup are tested in a staging shop.
+- A rollback target is identified before production promotion.

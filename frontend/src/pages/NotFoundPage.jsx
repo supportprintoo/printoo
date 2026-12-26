@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom';
+export function NotFoundPage() { return <div className="grid min-h-screen place-items-center p-6 text-center"><div><div className="text-6xl font-bold text-brand-600">404</div><h1 className="mt-4 text-2xl font-bold text-ink">This page wandered off.</h1><Link to="/" className="mt-5 inline-block text-sm font-semibold text-brand-700">Back to Printoo</Link></div></div>; }
