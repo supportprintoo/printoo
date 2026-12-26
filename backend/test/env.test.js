@@ -18,6 +18,10 @@ test('production configuration accepts complete HTTPS credentials', () => {
   assert.deepEqual(getProductionEnvIssues(completeProductionConfig), []);
 });
 
+test('production configuration accepts multiple HTTPS frontend origins', () => {
+  assert.deepEqual(getProductionEnvIssues({ ...completeProductionConfig, FRONTEND_ORIGIN: 'https://printease.in, https://www.printease.in' }), []);
+});
+
 test('production configuration rejects missing Supabase credentials and insecure origins', () => {
   const issues = getProductionEnvIssues({ NODE_ENV: 'production', FRONTEND_ORIGIN: 'http://localhost:5173' });
   assert.equal(issues.length, 3);

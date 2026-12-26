@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
-  FRONTEND_ORIGIN: z.string().url().default('http://localhost:5173'),
+  FRONTEND_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   DATABASE_URL: z.string().url().optional(),
   DATABASE_SSL: z.enum(['require', 'disable']).default('require'),
   SUPABASE_URL: z.string().url().optional(),
@@ -35,7 +35,8 @@ export function getProductionEnvIssues(config = env) {
   const supabaseValues = [config.SUPABASE_URL, config.SUPABASE_ANON_KEY, config.SUPABASE_SERVICE_ROLE_KEY];
   if (supabaseValues.some(Boolean) && supabaseValues.some((value) => !value)) issues.push('SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be configured together.');
   if (supabaseValues.some((value) => !value)) issues.push('Supabase production credentials are required.');
-  if (!config.FRONTEND_ORIGIN.startsWith('https://')) issues.push('FRONTEND_ORIGIN must use HTTPS in production.');
+  const frontendOrigins = String(config.FRONTEND_ORIGIN).split(',').map((origin) => origin.trim()).filter(Boolean);
+  if (!frontendOrigins.length || frontendOrigins.some((origin) => !origin.startsWith('https://'))) issues.push('FRONTEND_ORIGIN must use HTTPS in production.');
   const razorpayValues = [config.RAZORPAY_KEY_ID, config.RAZORPAY_KEY_SECRET, config.RAZORPAY_WEBHOOK_SECRET];
   if (razorpayValues.some(Boolean) && razorpayValues.some((value) => !value)) issues.push('RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET must be configured together.');
   return issues;

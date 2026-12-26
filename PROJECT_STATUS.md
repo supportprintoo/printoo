@@ -11,6 +11,7 @@ Updated: 2026-12-26
 - [x] Document privacy controls: customer-selected 2/4/5/7/10 minute per-file retention, customer manual deletion from tracking, and one-minute cleanup cadence.
 - [x] Owner authentication UI: email/password plus Google OAuth redirect into the shop setup flow.
 - [x] Public entry flow: removed seeded demo routes/options; owners now use real email/password registration or Google OAuth and return through `/login` with the same account.
+- [x] Railway owner setup: backend CORS now supports both active frontend domains, so authenticated shop creation works from the primary URL and Railway preview alias.
 
 ## Pending phases
 

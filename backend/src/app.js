@@ -19,7 +19,14 @@ export const app = express();
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: env.FRONTEND_ORIGIN, credentials: true }));
+const allowedFrontendOrigins = env.FRONTEND_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedFrontendOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by the Printoo API CORS policy.'));
+  },
+  credentials: true
+}));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.post('/api/v1/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: '1mb' }), asyncHandler(receiveRazorpayWebhook));
 app.use(express.json({ limit: '1mb' }));
