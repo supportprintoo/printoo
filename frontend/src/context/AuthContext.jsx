@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
+import { api } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
@@ -41,6 +42,13 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     loading,
     isConfigured: isSupabaseConfigured,
+    async refreshUser() {
+      // The shop membership is stored in the API database, not in the Supabase
+      // auth session. Callers use this after onboarding so the next screen has
+      // the newly-created shop immediately instead of relying on stale state.
+      const { data } = await api.get('/auth/me');
+      return data;
+    },
     async signIn(email, password) {
       if (!supabase) throw new Error('Supabase is not configured.');
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });

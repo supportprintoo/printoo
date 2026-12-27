@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Clock3, LoaderCircle, Printer, Store } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
 import { formatINR, getPrimaryShop } from '../services/owner.js';
@@ -8,26 +8,71 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 
 export function OwnerDashboardPage() {
   const { user } = useAuth();
+  const location = useLocation();
   const [shop, setShop] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    async function load() {
-      try {
+    let active = true;
+    let refreshTimer;
+
+    const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+    async function resolveShop() {
+      // Onboarding hands over the shop directly. Using it first removes the
+      // race between the final payment request and the membership lookup.
+      if (location.state?.onboardingComplete && location.state.shop) return location.state.shop;
+
+      // The fallback retries briefly because the membership row can become
+      // visible a fraction after the shop creation request returns.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
         const currentShop = await getPrimaryShop();
-        setShop(currentShop);
-        if (currentShop) {
-          const { data } = await api.get(`/owner/orders?shop_id=${currentShop.id}&limit=100`);
+        if (currentShop) return currentShop;
+        if (attempt < 3) await wait(300 * (attempt + 1));
+      }
+      return null;
+    }
+
+    async function loadOrders(shopId, retries = 2) {
+      try {
+        const { data } = await api.get(`/owner/orders?shop_id=${shopId}&limit=100`);
+        if (active) {
           setOrders(data.orders ?? []);
+          setError('');
         }
       } catch (loadError) {
-        setError(loadError.response?.data?.error?.message || 'Unable to load dashboard data.');
+        if (retries > 0) {
+          await wait(500);
+          return loadOrders(shopId, retries - 1);
+        }
+        if (active) setError(loadError.response?.data?.error?.message || 'Unable to load dashboard data.');
+      }
+    }
+
+    async function load() {
+      try {
+        const currentShop = await resolveShop();
+        if (!active) return;
+        setShop(currentShop);
+        if (currentShop) {
+          await loadOrders(currentShop.id);
+          // Keep the overview current while the owner is watching the queue.
+          // This is also the fallback for deployments where Realtime is not
+          // enabled on the database publication yet.
+          refreshTimer = window.setInterval(() => loadOrders(currentShop.id, 0), 10000);
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.response?.data?.error?.message || loadError.message || 'Unable to load dashboard data.');
       } finally { setLoading(false); }
     }
     load();
-  }, []);
+    return () => {
+      active = false;
+      if (refreshTimer) window.clearInterval(refreshTimer);
+    };
+  }, [location.state]);
 
   if (loading) return <div className="grid min-h-screen place-items-center text-slate-500"><LoaderCircle className="animate-spin text-brand-600" /></div>;
   if (!shop) return <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10"><div className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-600">Owner workspace</div><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Good to see you.</h1><div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><Store className="text-brand-600" /><h2 className="mt-4 font-semibold text-ink">Set up your first shop</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Create your shop profile, pricing and payment receiving details to open your dashboard.</p><Link to="/owner/setup" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700">Start setup <ArrowRight size={16} /></Link></div></div>;

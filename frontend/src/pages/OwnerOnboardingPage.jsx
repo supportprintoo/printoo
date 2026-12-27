@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Building2, Check, CreditCard, LoaderCircle, QrCo
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const steps = [
   { title: 'Shop details', caption: 'Create your workspace', icon: Store },
@@ -27,6 +28,7 @@ export function OwnerOnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
   const { register: registerPricing, handleSubmit: handlePricingSubmit } = useForm();
+  const { refreshUser } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -80,7 +82,13 @@ export function OwnerOnboardingPage() {
     setError(''); setBusy(true);
     try {
       await api.put(`/owner/payment-details?shop_id=${shop.id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-      navigate('/owner', { replace: true, state: { onboardingComplete: true } });
+      // Refresh the API-backed membership before changing routes. This makes
+      // the dashboard deterministic even when the shop was created moments ago.
+      // The shop object is also handed to the dashboard, so a transient
+      // refresh failure must not make a successfully saved payment look like
+      // a failed setup.
+      try { await refreshUser(); } catch { /* dashboard will retry its API read */ }
+      navigate('/owner', { replace: true, state: { onboardingComplete: true, shop } });
     } catch (submitError) {
       setError(submitError.response?.data?.error?.message || 'Payment details could not be saved.');
     } finally { setBusy(false); }
