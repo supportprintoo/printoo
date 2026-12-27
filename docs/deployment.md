@@ -55,10 +55,6 @@ DATABASE_SSL=require
 SUPABASE_URL=...
 SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
-RAZORPAY_KEY_ID=...
-RAZORPAY_KEY_SECRET=...
-RAZORPAY_WEBHOOK_SECRET=...
-RAZORPAY_API_BASE_URL=https://api.razorpay.com
 CLEANUP_ENABLED=true
 CLEANUP_CRON=* * * * *
 ```
@@ -80,13 +76,13 @@ Set the Vercel project root directory to `frontend/`:
 
 `frontend/vercel.json` rewrites client-side React Router paths to `index.html`, so direct visits to `/shop/:slug`, `/order/:token` and `/admin` do not become static-host 404s.
 
-## 5. Domains and payment webhook
+## 5. Domains and payments
 
 1. Point `printease.in` (and the chosen `www` policy) to Vercel.
 2. Point `api.printease.in` to Railway and use HTTPS.
 3. Set `FRONTEND_ORIGIN` to the exact frontend origin; do not use `*` with credentialed CORS.
-4. Configure the Razorpay webhook URL as `https://api.printease.in/api/v1/payments/razorpay/webhook` and keep the webhook secret equal to `RAZORPAY_WEBHOOK_SECRET`.
-5. Verify the webhook with a test payment before enabling online payments for shops.
+4. Direct online payment uses the shop's compulsory UPI ID and a `upi://pay` intent. No Razorpay credentials are required.
+5. Test on a mobile device with a UPI app installed. The shop owner must verify receipt in their UPI app and mark the order paid from the dashboard.
 
 ## 6. QR rollout
 

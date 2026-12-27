@@ -16,7 +16,7 @@ Order tracking uses a SHA-256 token hash in `orders.tracking_token_hash`; the ra
 
 Phase 3 adds `orders.original_total`/`revised_total` and a claim timestamp for expired file deletion. The cleanup claim function uses row locks with `SKIP LOCKED` so multiple worker instances do not process the same file at once.
 
-Phase 5 adds `payment_webhook_events` for verified Razorpay payloads, processing timestamps and recoverable errors. A partial unique index prevents duplicate Razorpay provider-order records.
+The Railway payment schema supports `upi`, `counter` and legacy `razorpay` provider records. Direct UPI intent attempts are idempotent by order, and the owner confirmation is audited. A `upi://pay` link cannot itself provide bank settlement confirmation.
 
 Phase 6 adds status/time indexes for platform shop, subscription and order analytics queries. The admin service returns aggregate business metadata and never selects order files or storage paths.
 

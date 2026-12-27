@@ -26,7 +26,7 @@ The starting repository was empty apart from `outputs/` and `work/`. No applicat
 2. Customer ordering: public shop page, upload validation, draft order and preference capture.
 3. Backend business logic: pricing engine, private storage/signed URLs and retention cleanup.
 4. Owner operations: real-time order queue, secure document access, manual print workflow and audit history.
-5. Commercial features: price management, Razorpay order/signature/webhook verification and counter payments.
+5. Commercial features: price management, direct UPI intent payments, owner-verified UPI receipt and counter payments.
 6. Administration: shop lifecycle, subscriptions, analytics, support and job health.
 7. Hardening: automated tenant-isolation, payment, storage-cleanup and responsive tests.
 8. Deployment: Vercel, Railway and production Supabase configuration.
