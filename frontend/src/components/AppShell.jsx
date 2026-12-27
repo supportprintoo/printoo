@@ -33,11 +33,12 @@ export function AppShell() {
     navigate('/');
   }
 
+  const onboarding = location.pathname === '/owner/setup';
   return <div className="dashboard-shell min-h-screen text-ink">
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/80 bg-white/75 shadow-xl shadow-slate-900/5 backdrop-blur-2xl lg:block"><SidebarContent user={user} hasShop={hasShop} onSignOut={handleSignOut} /></aside>
-    <div className="sticky top-0 z-30 flex items-center justify-between border-b border-white/80 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-2xl lg:hidden"><Link to="/owner"><BrandMark compact /></Link><button onClick={() => setMobileOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm" aria-label="Open navigation"><Menu size={20} /></button></div>
-    {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[min(86vw,320px)] border-r border-white/80 bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="mb-8 flex items-center justify-between"><Link to="/owner"><BrandMark /></Link><button onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-500" aria-label="Close navigation"><X size={18} /></button></div><SidebarContent user={user} hasShop={hasShop} onSignOut={handleSignOut} /></aside></div>}
-    <main className="lg:pl-64"><Outlet /></main>
+    {!onboarding && <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/80 bg-white/75 shadow-xl shadow-slate-900/5 backdrop-blur-2xl lg:block"><SidebarContent user={user} hasShop={hasShop} onSignOut={handleSignOut} /></aside>}
+    {!onboarding && <div className="sticky top-0 z-30 flex items-center justify-between border-b border-white/80 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-2xl lg:hidden"><Link to="/owner"><BrandMark compact /></Link><button onClick={() => setMobileOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm" aria-label="Open navigation"><Menu size={20} /></button></div>}
+    {!onboarding && mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[min(86vw,320px)] border-r border-white/80 bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="mb-8 flex items-center justify-between"><Link to="/owner"><BrandMark /></Link><button onClick={() => setMobileOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-500" aria-label="Close navigation"><X size={18} /></button></div><SidebarContent user={user} hasShop={hasShop} onSignOut={handleSignOut} /></aside></div>}
+    <main className={onboarding ? '' : 'lg:pl-64'}><Outlet /></main>
   </div>;
 }
 
