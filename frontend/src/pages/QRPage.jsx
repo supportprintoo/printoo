@@ -17,7 +17,8 @@ export function QRPage() {
       try {
         const currentShop = location.state?.shop || await getPrimaryShop();
         if (!currentShop?.slug) throw new Error('Your owner shop is not available yet. Return to Pricing and save at least one rate, then open QR again.');
-        const url = new URL(`/shop/${encodeURIComponent(currentShop.slug)}`, window.location.origin).toString();
+        const publicAppUrl = (import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '');
+        const url = new URL(`/shop/${encodeURIComponent(currentShop.slug)}`, publicAppUrl).toString();
         const [png, svg] = await Promise.all([QRCode.toDataURL(url, { width: 720, margin: 2, errorCorrectionLevel: 'H', color: { dark: '#0f172a', light: '#ffffff' } }), QRCode.toString(url, { type: 'svg', width: 720, margin: 2, errorCorrectionLevel: 'H', color: { dark: '#0f172a', light: '#ffffff' } })]);
         setShop({ ...currentShop, publicUrl: url });
         setPngUrl(png);

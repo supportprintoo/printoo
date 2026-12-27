@@ -66,9 +66,10 @@ export function AuthProvider({ children }) {
     async signInWithGoogle(redirectPath = '/owner') {
       if (!supabase) throw new Error('Supabase is not configured.');
       const redirectTo = new URL(redirectPath, window.location.origin).toString();
+      sessionStorage.setItem('printoo-google-auth-pending', '1');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo }
+        options: { redirectTo, queryParams: { prompt: 'select_account' } }
       });
       if (error) throw error;
     },

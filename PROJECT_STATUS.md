@@ -12,7 +12,9 @@ Updated: 2026-12-26
 - [x] Owner authentication UI: email/password plus Google OAuth redirect into the shop setup flow.
 - [x] Public entry flow: removed seeded demo routes/options; owners now use real email/password registration or Google OAuth and return through `/login` with the same account.
 - [x] Railway owner setup: backend CORS now supports both active frontend domains, so authenticated shop creation works from the primary URL and Railway preview alias.
-- [x] Owner onboarding handoff: payment completion now passes the created shop directly to the dashboard, refreshes API membership state, retries the first order read, and keeps the overview refreshed every 10 seconds.
+- [x] Owner onboarding handoff: payment completion now passes the created shop directly to the dashboard, refreshes API membership state, retries the first order read, and keeps the overview refreshed every 5 seconds.
+- [x] Printoo owner workspace refinement: unified sign-in/create-account screen, Google loading state and account selection prompt, immutable account email during shop setup, lowercase usernames, setup removed from the completed-shop navigation, collapsible desktop sidebar, active orders/payment/shop settings pages, polished dashboard cards, five-second live queue refresh and configured public QR links.
+- [x] Public content: About Printoo section and footer with current-year all-rights-reserved notice.
 
 ## Pending phases
 
@@ -28,6 +30,7 @@ Updated: 2026-12-26
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
 - Direct UPI payment confirmation is intentionally owner-verified: a `upi://pay` link can open a UPI app and prefill the payment, but it cannot prove settlement without a PSP/bank webhook.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
+- Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
 
 ## Database migration status
 

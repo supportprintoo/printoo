@@ -61,6 +61,28 @@ export async function createShopForUser(input, userId) {
   return shop;
 }
 
+export async function updateShopForUser(input, shopId) {
+  requireDatabase();
+  const slug = normalizeSlug(input.slug);
+  if (slug.length < 2) throw new AppError(400, 'INVALID_SLUG', 'The username must contain at least two lowercase URL-safe characters.');
+
+  const { data: existing, error: existingError } = await supabaseAdmin.from('shops').select('id').eq('slug', slug).neq('id', shopId).maybeSingle();
+  if (existingError) throw existingError;
+  if (existing) throw new AppError(409, 'SLUG_TAKEN', 'That username is already in use.');
+
+  const { data: shop, error } = await supabaseAdmin.from('shops').update({
+    name: input.name,
+    slug,
+    address: input.address || null,
+    phone: input.phone || null,
+    email: input.email || null,
+    updated_at: new Date().toISOString()
+  }).eq('id', shopId).select('*').maybeSingle();
+  if (error) throw error;
+  if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Your shop could not be found.');
+  return shop;
+}
+
 export async function getShopsForUser(userId) {
   requireDatabase();
   const { data, error } = await supabaseAdmin

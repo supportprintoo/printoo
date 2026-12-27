@@ -28,7 +28,7 @@ export function OwnerOnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
   const { register: registerPricing, handleSubmit: handlePricingSubmit } = useForm();
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -48,8 +48,10 @@ export function OwnerOnboardingPage() {
   async function createShop(event) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    values.slug = normalizeUsername(values.slug);
+    values.email = user?.email || '';
     if (!String(values.name || '').trim()) return setError('Enter your shop name.');
-    if (!String(values.slug || '').trim()) return setError('Choose a username.');
+    if (!String(values.slug || '').trim()) return setError('Choose a lowercase username.');
     setError(''); setBusy(true);
     try {
       const { data } = await api.post('/shops', values);
@@ -107,7 +109,7 @@ export function OwnerOnboardingPage() {
       </div>
     </div>
     {error && <div role="alert" className="mx-auto mt-8 max-w-3xl rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-    {step === 1 && <form onSubmit={createShop} className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-9"><StepHeading icon={<Store />} title="Tell us about your shop" body="This information appears on your customer-facing page." /><div className="mt-7 grid gap-5 sm:grid-cols-2"><Field label="Shop name" placeholder="Bright Prints" name="name" /><Field label="Username" placeholder="bright_prints" name="slug" /><Field label="Address" placeholder="12 Market Road, Bengaluru" name="address" className="sm:col-span-2" /><Field label="Phone" placeholder="+91 98765 43210" name="phone" /><Field label="Public email" type="email" placeholder="hello@example.com" name="email" /></div><WizardButton busy={busy} label="Save shop & continue" /></form>}
+    {step === 1 && <form onSubmit={createShop} className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-9"><StepHeading icon={<Store />} title="Tell us about your shop" body="This information appears on your customer-facing page." /><div className="mt-7 grid gap-5 sm:grid-cols-2"><Field label="Shop name" placeholder="Bright Prints" name="name" /><Field label="Username" placeholder="bright_prints" name="slug" onChange={(event) => { event.target.value = normalizeUsername(event.target.value); }} /><p className="-mt-3 text-xs text-slate-500 sm:col-span-2">Lowercase only. Your unique customer link will be <span className="font-semibold text-brand-700">/shop/your-username</span>.</p><Field label="Address" placeholder="12 Market Road, Bengaluru" name="address" className="sm:col-span-2" /><Field label="Phone" placeholder="+91 98765 43210" name="phone" /><Field label="Account email" type="email" name="email" value={user?.email || ''} readOnly className="bg-slate-50 text-slate-500" /></div><WizardButton busy={busy} label="Save shop & continue" /></form>}
     {step === 2 && <form onSubmit={handlePricingSubmit(savePricing)} className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-9"><StepHeading icon={<CreditCard />} title="Set your print prices" body="These rates belong only to your shop and power customer estimates." /><div className="mt-6 divide-y divide-slate-100">{pricingRules.map(([key, label, unit]) => <div key={key} className="grid gap-3 py-4 first:pt-0 sm:grid-cols-[1fr_180px] sm:items-center"><div><div className="font-semibold text-ink">{label}</div><div className="mt-1 text-xs text-slate-400">Charged per {unit}</div></div><div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span><input className="input pl-8" type="number" min="0" step="0.01" placeholder="Enter rate" {...registerPricing(key)} /></div></div>)}</div><WizardButton busy={busy} label="Save prices & continue" /></form>}
     {step === 3 && <form onSubmit={savePayment} className="mx-auto mt-8 max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-9"><StepHeading icon={<QrCode />} title="Set up direct UPI payments" body="Customers will tap one button to open their installed UPI app with the amount and your UPI ID already filled in." /><div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50 p-4"><div className="font-semibold text-brand-950">No Razorpay account required</div><p className="mt-1 text-sm leading-6 text-brand-800">Printoo creates a secure UPI payment intent. The customer pays directly to this UPI ID. After payment, you verify the payment in your UPI app and mark the order as paid.</p></div><div className="mt-6 space-y-5"><Field label="UPI ID" name="upi_id" placeholder="your-shop@upi" required autoComplete="off" /><p className="-mt-2 text-xs leading-5 text-slate-500">Required. Example: brightprints@oksbi or 9876543210@ybl</p><label className="block text-sm font-medium text-slate-700">Optional payment QR image<input className="input mt-2" type="file" name="qr_code" accept=".png,.jpg,.jpeg,image/png,image/jpeg" /></label><p className="text-xs text-slate-400">PNG or JPG only, up to 5 MB. The direct UPI button works without this image.</p></div><WizardButton busy={busy} label="Finish setup & open dashboard" /></form>}
   </div>;
@@ -116,3 +118,4 @@ export function OwnerOnboardingPage() {
 function StepHeading({ icon, title, body }) { return <div className="flex items-start gap-4"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">{icon}</div><div><h2 className="text-xl font-bold text-ink">{title}</h2><p className="mt-1 text-sm leading-6 text-slate-500">{body}</p></div></div>; }
 function Field({ label, className = '', ...props }) { return <label className={`block text-sm font-medium text-slate-700 ${className}`}>{label}<input className="input mt-2" {...props} /></label>; }
 function WizardButton({ busy, label }) { return <div className="mt-8 flex justify-end"><button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:-translate-y-0.5 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Saving…' : label}<ArrowRight size={17} /></button></div>; }
+function normalizeUsername(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '').slice(0, 60); }
