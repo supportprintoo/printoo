@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, CircleDollarSign, LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { useLocation } from 'react-router-dom';
 import { api } from '../services/api.js';
 
 const ruleCatalog = [
@@ -13,6 +14,7 @@ const ruleCatalog = [
 ];
 
 export function PricingPage() {
+  const location = useLocation();
   const [shop, setShop] = useState(null);
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -21,13 +23,33 @@ export function PricingPage() {
   const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm();
 
   useEffect(() => {
-    api.get('/auth/me').then(({ data }) => {
-      const membership = data.memberships?.find((entry) => entry.role === 'owner');
-      if (!membership?.shops) throw new Error('Create a shop before configuring pricing.');
-      setShop(membership.shops);
-      return api.get(`/owner/pricing?shop_id=${membership.shops.id}`);
-    }).then(({ data }) => { setRules(data.pricing ?? []); setLoading(false); }).catch((loadError) => { setError(loadError.response?.data?.error?.message || loadError.message || 'Unable to load pricing.'); setLoading(false); });
-  }, []);
+    let active = true;
+    async function loadPricing() {
+      try {
+        const handedOffShop = location.state?.firstSetup ? location.state.shop : null;
+        let currentShop = handedOffShop;
+        if (!currentShop) {
+          const { data } = await api.get('/auth/me');
+          const membership = data.memberships?.find((entry) => entry.role === 'owner' && entry.shops);
+          if (!membership?.shops) throw new Error('Create a shop before configuring pricing.');
+          currentShop = membership.shops;
+        }
+        const { data } = await api.get(`/owner/pricing?shop_id=${currentShop.id}`);
+        if (active) {
+          setShop(currentShop);
+          setRules(data.pricing ?? []);
+          setLoading(false);
+        }
+      } catch (loadError) {
+        if (active) {
+          setError(loadError.response?.data?.error?.message || loadError.message || 'Unable to load pricing.');
+          setLoading(false);
+        }
+      }
+    }
+    loadPricing();
+    return () => { active = false; };
+  }, [location.state]);
 
   useEffect(() => {
     if (!rules.length) return;
