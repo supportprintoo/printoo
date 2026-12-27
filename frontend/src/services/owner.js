@@ -2,7 +2,7 @@ import { api } from './api.js';
 
 export async function getPrimaryShop() {
   const { data } = await api.get('/auth/me');
-  return data.memberships?.find((membership) => membership.shops)?.shops ?? null;
+  return data.memberships?.find((membership) => membership.role === 'owner' && membership.shops)?.shops ?? null;
 }
 
 export function formatINR(amount) {
