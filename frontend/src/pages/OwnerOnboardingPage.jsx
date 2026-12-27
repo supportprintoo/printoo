@@ -33,8 +33,12 @@ export function OwnerOnboardingPage() {
     api.get('/shops/mine').then(({ data }) => {
       if (!active) return;
       const existing = (data.memberships ?? []).find((membership) => membership.role === 'owner' && membership.shops);
-      if (existing?.shops) navigate('/owner', { replace: true });
-      else setChecking(false);
+      if (existing?.shops) {
+        api.get(`/owner/payment-details?shop_id=${existing.shops.id}`).then(({ data: paymentData }) => {
+          if (paymentData.payment_details?.upi_id) navigate('/owner', { replace: true });
+          else { setShop(existing.shops); setStep(3); setChecking(false); }
+        }).catch(() => { setShop(existing.shops); setStep(3); setChecking(false); });
+      } else setChecking(false);
     }).catch(() => { if (active) setChecking(false); });
     return () => { active = false; };
   }, [navigate]);
