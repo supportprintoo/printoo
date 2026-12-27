@@ -9,21 +9,31 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!supabase) return undefined;
+    let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    }).catch(() => {
-      setSession(null);
-      setLoading(false);
-    });
+    const initialize = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (active) setSession(data.session);
+      } catch {
+        if (active) setSession(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    initialize();
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setLoading(false);
+      if (active) {
+        setSession(nextSession);
+        setLoading(false);
+      }
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
   }, []);
 
   const value = useMemo(() => ({
