@@ -14,8 +14,12 @@ export function ShopSetupPage() {
   const slug = watch('slug', 'your-shop');
 
   useEffect(() => {
-    api.get('/shops/mine').then(({ data }) => setExistingShops(data.memberships ?? [])).catch(() => {});
-  }, []);
+    api.get('/shops/mine').then(({ data }) => {
+      const memberships = data.memberships ?? [];
+      setExistingShops(memberships);
+      if (memberships.some((membership) => membership.role === 'owner' && membership.shops)) navigate('/owner', { replace: true });
+    }).catch(() => {});
+  }, [navigate]);
 
   async function onFormSubmit(event) {
     event.preventDefault();

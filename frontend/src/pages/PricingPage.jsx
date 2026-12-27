@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, CircleDollarSign, LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 
 const ruleCatalog = [
@@ -15,6 +15,7 @@ const ruleCatalog = [
 
 export function PricingPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [shop, setShop] = useState(null);
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,6 +67,7 @@ export function PricingPage() {
       }
       const { data } = await api.get(`/owner/pricing?shop_id=${shop.id}`);
       setRules(data.pricing ?? []); setSaved(true);
+      navigate('/owner', { replace: true, state: { setupComplete: true } });
     } catch (submitError) {
       setError(submitError.response?.data?.error?.message || 'Pricing could not be saved.');
     }
