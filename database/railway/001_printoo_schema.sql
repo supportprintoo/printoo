@@ -31,7 +31,7 @@ create table if not exists public.shop_settings (
 );
 create table if not exists public.shop_payment_details (
   shop_id uuid primary key references public.shops(id) on delete cascade,
-  method text not null check (method in ('bank', 'qr')),
+  method text not null check (method in ('upi', 'bank', 'qr')),
   account_holder_name text,
   bank_name text,
   account_number text,
@@ -83,7 +83,7 @@ create table if not exists public.order_items (
 );
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete restrict,
-  shop_id uuid not null references public.shops(id) on delete restrict, provider text not null check (provider in ('razorpay', 'counter')),
+  shop_id uuid not null references public.shops(id) on delete restrict, provider text not null check (provider in ('razorpay', 'counter', 'upi')),
   provider_order_id text, provider_payment_id text, amount numeric(12, 2) not null check (amount >= 0),
   status public.payment_status not null default 'pending', idempotency_key text unique, raw_event jsonb, paid_at timestamptz,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()

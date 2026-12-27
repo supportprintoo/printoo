@@ -15,7 +15,7 @@ Updated: 2026-12-26
 
 ## Pending phases
 
-- [x] Phase 5: Razorpay checkout creation, server-side verification, webhook idempotency and counter-payment reconciliation.
+- [x] Phase 5: direct UPI intent payments, compulsory shop UPI ID, owner verification/mark-paid workflow and counter-payment reconciliation.
 - [x] Phase 6: server-authorized super admin panel, shop moderation, subscriptions and platform analytics.
 - [x] Phase 7: authorization, storage cleanup, payment and responsive regression tests.
 - [x] Phase 8: Railway frontend/backend deployment, Supabase Auth/Storage, Google OAuth and production smoke checks completed.
@@ -25,12 +25,12 @@ Updated: 2026-12-26
 - Email confirmation settings can require a user to verify email and sign in before completing shop setup.
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
-- Razorpay keys/webhook configuration and a custom production domain remain optional follow-up configuration.
+- Direct UPI payment confirmation is intentionally owner-verified: a `upi://pay` link can open a UPI app and prefill the payment, but it cannot prove settlement without a PSP/bank webhook.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 
 ## Database migration status
 
-- Railway PostgreSQL is now the application database target. `database/railway/001_printoo_schema.sql` was executed successfully and the required tables were verified in Railway.
+- Railway PostgreSQL is now the application database target. `database/railway/001_printoo_schema.sql` and `database/railway/002_shop_payment_details.sql` were executed successfully; apply `database/railway/003_upi_payments.sql` before enabling direct UPI payment in production.
 - The backend now uses the `pg` driver through `backend/src/config/database.js`, while preserving the existing Supabase-style service interface and tenant authorization logic.
 - Supabase Auth and private Storage are connected services; the Railway schema intentionally has no `auth.users` or `auth.uid()` dependencies.
 - The older files in `database/migrations/` remain the historical Supabase schema and must not be applied to Railway PostgreSQL.
@@ -42,7 +42,7 @@ Updated: 2026-12-26
 - Railway PostgreSQL: schema executed and live readiness verified.
 - Supabase Storage: private `printease-documents` bucket created; backend upload path, signed owner URLs and cleanup worker connected.
 - Document privacy: owner print action opens a short-lived signed URL in a print-only browser view without a download control; customers can choose 2/4/5/7/10 minutes or delete files immediately from the tracking link.
-- Razorpay: implemented behind environment variables; requires live keys and webhook configuration.
+- Direct UPI: implemented with shop-specific UPI IDs and owner verification; no Razorpay credentials are required for customer payments.
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
 - Deployment: GitHub repository `supportprintoo/printoo` is connected; Railway backend is live at `https://printeasebackend-production.up.railway.app`; Railway frontend is live at `https://printeasefrontend-production.up.railway.app`; both Railway frontend domains target the Vite server's `$PORT` (currently 8080), production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and the release runbook are in place.
 - QR rollout: owner QR page generates permanent shop-slug PNG/SVG codes, supports copy/download/print, and does not encode customer or document data.
@@ -61,4 +61,4 @@ Updated: 2026-12-26
 
 ## Next development task
 
-Configure Razorpay production keys and webhook signing, then run staging payment/upload/cleanup acceptance tests before the first production QR print batch. Consider attaching a custom domain after acceptance testing.
+Apply migration `database/railway/003_upi_payments.sql`, redeploy the Railway API/frontend, then run a staging UPI payment and owner-verification acceptance test before the first production QR print batch.

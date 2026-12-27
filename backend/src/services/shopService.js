@@ -101,5 +101,17 @@ export async function getPublicShopBySlug(slug) {
     .maybeSingle();
   if (settingsError) throw settingsError;
 
-  return { ...shop, services: services ?? [], settings: settings ?? { retention_minutes: 360, allow_counter_payment: true, allow_online_payment: false } };
+  const { data: paymentDetails, error: paymentError } = await supabaseAdmin
+    .from('shop_payment_details')
+    .select('upi_id, method, qr_storage_path')
+    .eq('shop_id', shop.id)
+    .maybeSingle();
+  if (paymentError) throw paymentError;
+
+  return {
+    ...shop,
+    services: services ?? [],
+    settings: settings ?? { retention_minutes: 360, allow_counter_payment: true, allow_online_payment: false },
+    payment_details: paymentDetails ? { upi_id: paymentDetails.upi_id, method: paymentDetails.method, has_qr_code: Boolean(paymentDetails.qr_storage_path) } : null
+  };
 }

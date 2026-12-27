@@ -44,6 +44,8 @@ export async function savePaymentDetails(shopId, input, file) {
   const row = { ...input, shop_id: shopId, qr_storage_path: qrStoragePath || existing?.qr_storage_path || null };
   const { data, error } = await supabaseAdmin.from('shop_payment_details').upsert(row, { onConflict: 'shop_id' }).select('method, account_holder_name, bank_name, account_number, ifsc_code, upi_id, qr_storage_path, updated_at').single();
   if (error) throw error;
+  const { error: settingsError } = await supabaseAdmin.from('shop_settings').update({ allow_online_payment: true }).eq('shop_id', shopId);
+  if (settingsError) throw settingsError;
   return publicDetails(data);
 }
 

@@ -6,7 +6,7 @@ This repository is structured for a Vercel frontend, a Railway API/worker servic
 
 1. Create a PostgreSQL service in the Railway project.
 2. Open the PostgreSQL service's **Connect** panel and copy its private `DATABASE_URL` reference into the API service's variables. Do not paste it into frontend variables or commit it.
-3. Open the PostgreSQL query tool, or connect with `psql`, and apply `database/railway/001_printoo_schema.sql` once, then apply `database/railway/002_shop_payment_details.sql` for the owner onboarding payment step.
+3. Open the PostgreSQL query tool, or connect with `psql`, and apply `database/railway/001_printoo_schema.sql` once, then apply `database/railway/002_shop_payment_details.sql` and `database/railway/003_upi_payments.sql` for the owner UPI onboarding and direct-payment flow.
 4. Confirm the core tables exist with `select to_regclass('public.shops'), to_regclass('public.orders');`.
 5. Keep the schema file under version control. Do not run migrations automatically from the web-service start command.
 

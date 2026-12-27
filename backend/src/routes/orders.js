@@ -3,7 +3,7 @@ import multer from 'multer';
 import { documentUpload } from '../middleware/upload.js';
 import { asyncHandler } from '../utils/http.js';
 import { deleteOrderDocuments, getOrderStatus, submitOrder } from '../controllers/orderController.js';
-import { createCustomerPayment, verifyCustomerPayment } from '../controllers/paymentController.js';
+import { createCustomerPayment, createCustomerUpiIntent, verifyCustomerPayment } from '../controllers/paymentController.js';
 
 export const ordersRouter = Router();
 
@@ -21,3 +21,4 @@ ordersRouter.get('/:token/status', asyncHandler(getOrderStatus));
 ordersRouter.delete('/:token/documents', asyncHandler(deleteOrderDocuments));
 ordersRouter.post('/:token/payments/razorpay', asyncHandler(createCustomerPayment));
 ordersRouter.post('/:token/payments/razorpay/verify', asyncHandler(verifyCustomerPayment));
+ordersRouter.post('/:token/payments/upi-intent', asyncHandler(createCustomerUpiIntent));

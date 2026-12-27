@@ -95,6 +95,43 @@ export async function createRazorpayOrder(token) {
   };
 }
 
+export async function createUpiIntent(token) {
+  const order = await findOrderByToken(token);
+  assertOnlineOrder(order);
+
+  const { data: paymentDetails, error: detailsError } = await supabaseAdmin
+    .from('shop_payment_details')
+    .select('upi_id')
+    .eq('shop_id', order.shop_id)
+    .maybeSingle();
+  if (detailsError) throw detailsError;
+  if (!paymentDetails?.upi_id) throw new AppError(422, 'UPI_NOT_CONFIGURED', 'This shop has not configured a UPI ID yet.');
+
+  const { data: shop, error: shopError } = await supabaseAdmin.from('shops').select('name').eq('id', order.shop_id).maybeSingle();
+  if (shopError) throw shopError;
+  const amount = Number(order.locked_total).toFixed(2);
+  const upiUrl = new URL('upi://pay');
+  upiUrl.searchParams.set('pa', paymentDetails.upi_id);
+  upiUrl.searchParams.set('pn', shop?.name || 'Printoo shop');
+  upiUrl.searchParams.set('am', amount);
+  upiUrl.searchParams.set('cu', 'INR');
+  upiUrl.searchParams.set('tn', `Printoo ${order.order_number}`);
+
+  const { error: paymentError } = await supabaseAdmin.from('payments').upsert({
+    order_id: order.id,
+    shop_id: order.shop_id,
+    provider: 'upi',
+    provider_order_id: order.order_number,
+    amount: order.locked_total,
+    status: 'pending',
+    idempotency_key: `upi:${order.id}`,
+    raw_event: { type: 'upi_intent_opened', upi_id: paymentDetails.upi_id }
+  }, { onConflict: 'idempotency_key' });
+  if (paymentError) throw paymentError;
+
+  return { upi_url: upiUrl.toString(), upi_id: paymentDetails.upi_id, amount: order.locked_total, order_number: order.order_number };
+}
+
 function verifyCheckoutSignature(orderId, paymentId, signature) {
   return verifyHmacSignature(`${orderId}|${paymentId}`, env.RAZORPAY_KEY_SECRET, signature);
 }
@@ -214,6 +251,35 @@ export async function markCounterPayment(orderId, shopId, actorUserId) {
   const { error: orderError } = await supabaseAdmin.from('orders').update({ payment_status: 'paid', updated_at: now }).eq('id', order.id).eq('payment_status', 'pending');
   if (orderError) throw orderError;
   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ shop_id: shopId, actor_user_id: actorUserId, action: 'payment.counter_received', entity_type: 'order', entity_id: order.id, metadata: { amount: order.locked_total } });
+  if (auditError) throw auditError;
+  return { order_number: order.order_number, payment_status: 'paid' };
+}
+
+export async function markUpiPayment(orderId, shopId, actorUserId) {
+  requireDatabase();
+  const { data: order, error } = await supabaseAdmin.from('orders').select('id, shop_id, order_number, payment_method, payment_status, locked_total').eq('id', orderId).eq('shop_id', shopId).maybeSingle();
+  if (error) throw error;
+  if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+  if (order.payment_method !== 'online') throw new AppError(422, 'PAYMENT_METHOD_INVALID', 'This order is configured for payment at the shop.');
+  if (order.payment_status === 'paid') return { order_number: order.order_number, payment_status: 'paid' };
+
+  const now = new Date().toISOString();
+  const { error: paymentError } = await supabaseAdmin.from('payments').upsert({
+    order_id: order.id,
+    shop_id: shopId,
+    provider: 'upi',
+    provider_order_id: order.order_number,
+    amount: order.locked_total,
+    status: 'paid',
+    idempotency_key: `upi:${order.id}`,
+    paid_at: now,
+    updated_at: now,
+    raw_event: { marked_by: actorUserId, type: 'upi_payment_received' }
+  }, { onConflict: 'idempotency_key' });
+  if (paymentError) throw paymentError;
+  const { error: orderError } = await supabaseAdmin.from('orders').update({ payment_status: 'paid', updated_at: now }).eq('id', order.id).eq('payment_status', 'pending');
+  if (orderError) throw orderError;
+  const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ shop_id: shopId, actor_user_id: actorUserId, action: 'payment.upi_received', entity_type: 'order', entity_id: order.id, metadata: { amount: order.locked_total } });
   if (auditError) throw auditError;
   return { order_number: order.order_number, payment_status: 'paid' };
 }

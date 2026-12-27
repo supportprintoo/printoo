@@ -23,6 +23,8 @@ Protected endpoints require `Authorization: Bearer <Supabase access token>`.
 - `PATCH /owner/orders/:id/status` — validates and records fulfilment status transitions.
 - `PATCH /owner/orders/:id` — recalculates and audits revised print settings; paid orders cannot change total until a payment adjustment workflow exists.
 - `POST /owner/orders/:id/payment/counter` — owner/staff marks a counter payment as received; the operation is idempotent and audited.
+- `POST /owner/orders/:id/payment/upi` — owner/staff confirms a UPI payment after checking their UPI app; the operation is idempotent and audited.
+- `POST /orders/:token/payments/upi-intent` — server creates a direct `upi://pay` intent using the locked backend amount and the shop's compulsory UPI ID.
 - `POST /orders/:token/payments/razorpay` — server creates a Razorpay order from the locked backend amount.
 - `POST /orders/:token/payments/razorpay/verify` — server verifies checkout signature and provider payment state before marking the order paid.
 - `POST /payments/razorpay/webhook` — raw-body Razorpay webhook endpoint with signature verification and durable event idempotency.
@@ -39,7 +41,7 @@ Protected endpoints require `Authorization: Bearer <Supabase access token>`.
 
 The cleanup worker is enabled with `CLEANUP_ENABLED=true` and uses `CLEANUP_CRON` (default `* * * * *`, once per minute). It claims expired files with `FOR UPDATE SKIP LOCKED`, removes the storage object, verifies that it is gone, records `deleted_at`, and clears the claim for retry on failure. Customer-selected 2/4/5/7/10 minute retention is stored per file; the worker removes it on the first minute tick after expiry.
 
-The frontend receives only the public Razorpay key ID. Payment amounts and payment status are never accepted from the client as authoritative values.
+The frontend never submits a payment amount or payment status as authoritative. The backend locks the order amount, creates the UPI intent, and only the authenticated shop owner can confirm receipt. Direct UPI links do not provide automatic provider confirmation or webhooks.
 
 All `/admin/*` endpoints require both a valid Supabase bearer token and a matching row in `platform_admins`; shop owners and staff receive 403 responses.
 
