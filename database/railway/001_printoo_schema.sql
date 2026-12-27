@@ -29,6 +29,17 @@ create table if not exists public.shop_settings (
   allow_counter_payment boolean not null default true, allow_online_payment boolean not null default false,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+create table if not exists public.shop_payment_details (
+  shop_id uuid primary key references public.shops(id) on delete cascade,
+  method text not null check (method in ('bank', 'qr')),
+  account_holder_name text,
+  bank_name text,
+  account_number text,
+  ifsc_code text,
+  upi_id text,
+  qr_storage_path text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
 create table if not exists public.shop_services (
   id uuid primary key default gen_random_uuid(), shop_id uuid not null references public.shops(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 100), service_key text not null,
@@ -114,7 +125,7 @@ create index if not exists subscriptions_status_created_idx on public.subscripti
 create unique index if not exists payments_provider_order_unique_idx on public.payments(provider, provider_order_id) where provider_order_id is not null;
 
 create or replace function public.set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end; $$;
-do $$ declare table_name text; begin foreach table_name in array array['shops', 'shop_settings', 'shop_services', 'shop_pricing', 'orders', 'payments', 'subscriptions'] loop execute format('drop trigger if exists %I_updated_at on public.%I', table_name, table_name); execute format('create trigger %I_updated_at before update on public.%I for each row execute function public.set_updated_at()', table_name, table_name); end loop; end $$;
+do $$ declare table_name text; begin foreach table_name in array array['shops', 'shop_settings', 'shop_services', 'shop_pricing', 'shop_payment_details', 'orders', 'payments', 'subscriptions'] loop execute format('drop trigger if exists %I_updated_at on public.%I', table_name, table_name); execute format('create trigger %I_updated_at before update on public.%I for each row execute function public.set_updated_at()', table_name, table_name); end loop; end $$;
 
 -- The API performs tenant authorization before every query. Railway PostgreSQL
 -- has no Supabase auth.uid(), so RLS policies are intentionally not copied here.

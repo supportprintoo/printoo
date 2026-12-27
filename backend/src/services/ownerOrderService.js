@@ -58,7 +58,7 @@ async function signedFiles(order) {
 
 export async function listOwnerOrders(shopId, query) {
   requireDatabase();
-  let request = supabaseAdmin.from('orders').select('id, shop_id, order_number, customer_name, customer_mobile, status, payment_method, payment_status, estimated_total, locked_total, submitted_at, order_files (original_name, page_count), order_items (copies, color_mode, sides, paper_size)').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(query.limit);
+  let request = supabaseAdmin.from('orders').select('id, shop_id, order_number, customer_name, customer_mobile, status, payment_method, payment_status, estimated_total, locked_total, submitted_at, order_files (id, original_name, page_count), order_items (copies, order_file_id, color_mode, sides, paper_size)').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(query.limit);
   if (query.status) request = request.eq('status', query.status);
   if (query.search) {
     const term = query.search.replace(/[,%()]/g, ' ').trim();

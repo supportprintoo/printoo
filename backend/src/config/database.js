@@ -5,7 +5,7 @@ const { Pool } = pg;
 
 const TABLES = new Set([
   'shops', 'shop_users', 'shop_settings', 'shop_services', 'shop_pricing',
-  'orders', 'order_files', 'order_items', 'payments', 'order_status_history',
+  'orders', 'order_files', 'order_items', 'payments', 'order_status_history', 'shop_payment_details',
   'subscriptions', 'audit_logs', 'platform_admins', 'payment_webhook_events'
 ]);
 

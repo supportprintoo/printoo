@@ -20,6 +20,10 @@ export function errorHandler(error, _req, res, _next) {
     return res.status(400).json({ error: { code: 'UNEXPECTED_UPLOAD_FIELD', message: 'Use the documents upload field.' } });
   }
 
+  if (error?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: { code: 'FILE_TOO_LARGE', message: 'The uploaded file is too large.' } });
+  }
+
   const status = error.status ?? 500;
   const code = error.code ?? 'INTERNAL_ERROR';
   const message = status >= 500 ? 'An unexpected server error occurred.' : error.message;
