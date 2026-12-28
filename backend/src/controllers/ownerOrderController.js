@@ -1,5 +1,5 @@
 import { orderListQuerySchema, orderRevisionSchema, statusUpdateSchema } from '../validators/ownerOrder.js';
-import { consumeOwnerDocument, getOwnerOrder, listOwnerOrders, reviseOrder, updateOrderStatus } from '../services/ownerOrderService.js';
+import { getOwnerDocumentForPrint, getOwnerOrder, listOwnerOrders, reviseOrder, updateOrderStatus } from '../services/ownerOrderService.js';
 
 export async function listOrders(req, res) {
   const query = orderListQuerySchema.parse(req.query);
@@ -11,7 +11,7 @@ export async function getOrder(req, res) {
 }
 
 export async function printDocument(req, res) {
-  const document = await consumeOwnerDocument(req.params.id, req.shopId, req.params.fileId, req.user.id);
+  const document = await getOwnerDocumentForPrint(req.params.id, req.shopId, req.params.fileId);
   res.set({
     'Content-Type': document.mimeType,
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(document.fileName)}`,

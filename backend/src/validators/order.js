@@ -11,11 +11,6 @@ const itemSchema = z.object({
 });
 
 export const orderItemsSchema = z.array(itemSchema).min(1).max(10);
-const customerRetentionSchema = z.preprocess(
-  (value) => value === '' || value === null || value === undefined ? undefined : Number(value),
-  z.union([z.literal(2), z.literal(4), z.literal(5), z.literal(7), z.literal(10)]).optional()
-);
-
 export const createOrderFieldsSchema = z.object({
   shop_slug: z.string().trim().min(2).max(80),
   customer_name: z.string().trim().min(1).max(120),
@@ -24,7 +19,6 @@ export const createOrderFieldsSchema = z.object({
   special_instructions: z.string().trim().max(1000).optional().or(z.literal('')),
   collection_preference: z.string().trim().max(80).optional().or(z.literal('')),
   payment_method: z.enum(['online', 'counter']),
-  retention_minutes: customerRetentionSchema,
   items: z.string().transform((value, context) => {
     try {
       return orderItemsSchema.parse(JSON.parse(value));

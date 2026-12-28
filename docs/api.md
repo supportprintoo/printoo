@@ -37,9 +37,9 @@ Protected endpoints require `Authorization: Bearer <Supabase access token>`.
 
 `POST /shops` validates `name`, `slug`, address and contact fields with Zod. The server derives the owner from the verified token and never accepts a user ID, role or privileged shop status from the request.
 
-`POST /orders` uses Multer memory limits, verifies file signatures instead of trusting MIME types/extensions, counts PDF pages where possible, stores files in the private `printease-documents` bucket and stores only a SHA-256 hash of the customer tracking token. Customers can choose 2, 4, 5, 7 or 10 minutes of document retention per order. The final order amount is calculated again on the server from the shop's pricing rules.
+`POST /orders` uses Multer memory limits, verifies file signatures instead of trusting MIME types/extensions, counts PDF pages where possible, stores files in the private `printease-documents` bucket and stores only a SHA-256 hash of the customer tracking token. Documents remain available until the customer manually deletes them or an authorized operational deletion is performed. The final order amount is calculated again on the server from the shop's pricing rules.
 
-The cleanup worker is enabled with `CLEANUP_ENABLED=true` and uses `CLEANUP_CRON` (default `* * * * *`, once per minute). It claims expired files with `FOR UPDATE SKIP LOCKED`, removes the storage object, verifies that it is gone, records `deleted_at`, and clears the claim for retry on failure. Customer-selected 2/4/5/7/10 minute retention is stored per file; the worker removes it on the first minute tick after expiry.
+Automatic document cleanup is disabled. The legacy cleanup worker and retention columns remain only for backward-compatible database records; the API no longer accepts or creates customer-selected auto-delete timers.
 
 The frontend never submits a payment amount or payment status as authoritative. The backend locks the order amount, creates the UPI intent, and only the authenticated shop owner can confirm receipt. Direct UPI links do not provide automatic provider confirmation or webhooks.
 

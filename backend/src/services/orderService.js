@@ -16,6 +16,9 @@ function createTrackingToken() {
   return { raw, hash: hashTrackingToken(raw) };
 }
 
+// Kept inside the legacy NOT NULL database column while automatic deletion is disabled.
+const NO_AUTO_DELETE_EXPIRY = '9999-12-31T23:59:59.999Z';
+
 function createOrderNumber() {
   return `PE-${new Date().getUTCFullYear()}-${crypto.randomInt(0, 1_000_000).toString().padStart(6, '0')}`;
 }
@@ -35,11 +38,11 @@ async function getActiveShop(shopSlug) {
 async function getShopSettings(shopId) {
   const { data, error } = await supabaseAdmin
     .from('shop_settings')
-    .select('retention_minutes, allow_counter_payment, allow_online_payment')
+    .select('allow_counter_payment, allow_online_payment')
     .eq('shop_id', shopId)
     .maybeSingle();
   if (error) throw error;
-  return data ?? { retention_minutes: 360, allow_counter_payment: true, allow_online_payment: false };
+  return data ?? { allow_counter_payment: true, allow_online_payment: false };
 }
 
 function assertPaymentMethodAllowed(paymentMethod, settings) {
@@ -106,8 +109,6 @@ export async function createOrder(input, files) {
   const price = calculateOrderPrice(items, pricing);
   const tracking = createTrackingToken();
   const orderId = crypto.randomUUID();
-  const retentionMinutes = input.retention_minutes ?? settings.retention_minutes;
-  const expiry = new Date(Date.now() + retentionMinutes * 60_000).toISOString();
 
   const { data: order, error: orderError } = await supabaseAdmin.from('orders').insert({
     id: orderId,
@@ -131,7 +132,7 @@ export async function createOrder(input, files) {
   let uploaded = [];
   try {
     uploaded = await uploadToStorage(preparedFiles, shop.id, orderId);
-    const fileRows = uploaded.map((file, index) => ({ ...file, order_id: orderId, shop_id: shop.id, page_count: preparedFiles[index].pageCount, retention_minutes: retentionMinutes, expires_at: expiry }));
+    const fileRows = uploaded.map((file, index) => ({ ...file, order_id: orderId, shop_id: shop.id, page_count: preparedFiles[index].pageCount, retention_minutes: 1440, expires_at: NO_AUTO_DELETE_EXPIRY }));
     const { data: orderFiles, error: filesError } = await supabaseAdmin.from('order_files').insert(fileRows).select('id, original_name, page_count');
     if (filesError) throw filesError;
 

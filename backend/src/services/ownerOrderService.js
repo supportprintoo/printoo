@@ -56,16 +56,7 @@ async function signedFiles(order) {
   }));
 }
 
-async function verifyStorageObjectRemoved(storagePath) {
-  const parts = storagePath.split('/');
-  const fileName = parts.pop();
-  const parent = parts.join('/');
-  const { data, error } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).list(parent, { search: fileName, limit: 1 });
-  if (error) throw error;
-  if ((data ?? []).some((entry) => entry.name === fileName)) throw new Error('Storage object still exists after deletion.');
-}
-
-export async function consumeOwnerDocument(orderId, shopId, fileId, actorUserId) {
+export async function getOwnerDocumentForPrint(orderId, shopId, fileId) {
   requireDatabase();
   if (!supabaseStorage) throw new AppError(503, 'STORAGE_NOT_CONFIGURED', 'Document storage is not configured.');
 
@@ -77,21 +68,6 @@ export async function consumeOwnerDocument(orderId, shopId, fileId, actorUserId)
   const { data: object, error: downloadError } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).download(file.storage_path);
   if (downloadError || !object) throw new AppError(502, 'DOCUMENT_DOWNLOAD_FAILED', 'The document could not be prepared for printing.');
   const buffer = Buffer.from(await object.arrayBuffer());
-
-  const { error: removeError } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).remove([file.storage_path]);
-  if (removeError) throw new AppError(502, 'DOCUMENT_DELETE_FAILED', 'The document was not deleted after printing was started.');
-  try {
-    await verifyStorageObjectRemoved(file.storage_path);
-  } catch {
-    throw new AppError(502, 'DOCUMENT_DELETE_FAILED', 'The document was not deleted after printing was started.');
-  }
-
-  const deletedAt = new Date().toISOString();
-  const { error: updateError } = await supabaseAdmin.from('order_files').update({ deleted_at: deletedAt, deletion_claimed_at: null, last_deletion_error: null }).eq('id', file.id).eq('order_id', orderId);
-  if (updateError) throw updateError;
-  const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ shop_id: shopId, actor_user_id: actorUserId, action: 'document.deleted_after_print', entity_type: 'order_file', entity_id: file.id, metadata: { original_name: file.original_name } });
-  if (auditError) throw auditError;
-
   return { buffer, fileName: file.original_name, mimeType: file.detected_mime_type || 'application/octet-stream' };
 }
 

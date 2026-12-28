@@ -121,7 +121,7 @@ export async function getPublicShopBySlug(slug) {
 
   const { data: settings, error: settingsError } = await supabaseAdmin
     .from('shop_settings')
-    .select('retention_minutes, allow_counter_payment, allow_online_payment')
+    .select('allow_counter_payment, allow_online_payment')
     .eq('shop_id', shop.id)
     .maybeSingle();
   if (settingsError) throw settingsError;
@@ -136,7 +136,7 @@ export async function getPublicShopBySlug(slug) {
   return {
     ...shop,
     services: services ?? [],
-    settings: settings ?? { retention_minutes: 360, allow_counter_payment: true, allow_online_payment: false },
+    settings: settings ?? { allow_counter_payment: true, allow_online_payment: false },
     payment_details: paymentDetails ? { upi_id: paymentDetails.upi_id, method: paymentDetails.method, has_qr_code: Boolean(paymentDetails.qr_storage_path) } : null
   };
 }

@@ -7,8 +7,8 @@ Updated: 2026-12-26
 - [x] Phase 1 foundation: monorepo scaffolding, Supabase-ready configuration, initial database schema/RLS, authenticated shop registration, role-aware API middleware, and owner setup UI.
 - [x] Phase 2 customer portal: mobile shop page, multi-document upload, content validation, PDF page counting, per-document settings, customer details, price estimate, order creation and secure tracking token.
 - [x] Phase 2 pricing prerequisite: owner-only shop pricing API and UI for print rates and optional paper-size surcharges.
-- [x] Phase 3/4 owner operations: real order dashboard, protected order detail, status transitions/history, short-lived signed document URLs, one-tap print-only document action, audited price revisions and retryable storage cleanup worker.
-- [x] Document privacy controls: customer-selected 2/4/5/7/10 minute per-file retention, customer manual deletion from tracking, and one-minute cleanup cadence.
+- [x] Phase 3/4 owner operations: real order dashboard, protected order detail, status transitions/history, short-lived signed document URLs, one-tap print-only document action, audited price revisions and digital print receipts.
+- [x] Document privacy controls: private storage and customer-requested manual deletion from tracking; automatic document deletion has been removed.
 - [x] Owner authentication UI: email/password plus Google OAuth redirect into the shop setup flow.
 - [x] Public entry flow: removed seeded demo routes/options; owners now use real email/password registration or Google OAuth and return through `/login` with the same account.
 - [x] Railway owner setup: backend CORS now supports both active frontend domains, so authenticated shop creation works from the primary URL and Railway preview alias.
@@ -21,7 +21,7 @@ Updated: 2026-12-26
 - [x] Customer form registration fix: forwarded React Hook Form refs through the reusable name and collection-preference controls so entered values are read correctly on submit.
 - [x] Customer document submission fix: synchronized the selected-file list with the submit handler so uploaded documents remain available when the order is confirmed, including multi-file uploads up to the ten-file limit.
 - [x] Multipart upload fix: removed the global JSON content type from the frontend API client so the browser supplies the multipart boundary and the backend receives uploaded documents correctly.
-- [x] Printing workflow hardening: fixed customer tracking relation hydration, removed the owner web-page print action, added protected original-byte print streaming, and delete/audit-after-print behavior so consumed documents cannot be opened again.
+- [x] Printing workflow hardening: fixed customer tracking relation hydration, removed the owner web-page print action, added protected original-byte print streaming, preserved uploaded documents, and added digital print-request receipts.
 
 ## Pending phases
 
@@ -51,7 +51,7 @@ Updated: 2026-12-26
 - Supabase Auth: connected to the Printoo Supabase project; email and Google providers are enabled.
 - Google Auth: Google Cloud OAuth client created, Supabase provider enabled, production callback configured, and `support.printoo@gmail.com` added as a test user.
 - Railway PostgreSQL: schema executed and live readiness verified.
-- Supabase Storage: private `printease-documents` bucket created; backend upload path, signed owner URLs and cleanup worker connected.
+- Supabase Storage: private `printease-documents` bucket created; backend upload path and signed owner print access connected. Automatic cleanup is disabled by product decision.
 - Document privacy: owner print action opens a short-lived signed URL in a print-only browser view without a download control; customers can choose 2/4/5/7/10 minutes or delete files immediately from the tracking link.
 - Direct UPI: implemented with shop-specific UPI IDs and owner verification; no Razorpay credentials are required for customer payments.
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
@@ -62,7 +62,7 @@ Updated: 2026-12-26
 
 ## Verification
 
-- `npm test`: passed (21 backend unit tests covering tenant access, admin validation, storage cleanup success/retry, production env validation, customer retention validation, slug normalization, file signatures, pricing, status transitions, cleanup configuration and payment HMAC verification).
+- `npm test`: passed (22 backend unit tests covering tenant access, admin validation, storage cleanup regression behavior, production env validation, removed-retention validation, slug normalization, file signatures, pricing, status transitions, cleanup configuration and payment HMAC verification).
 - `npm run build`: passed for frontend and backend.
 - Visual refresh build: passed; the existing non-blocking Vite bundle-size warning remains.
 - Local API smoke test: `GET /api/v1/health` returned `{"status":"ok","service":"printease-api"}`; `/api/v1/ready` correctly returned 503 without Supabase credentials; order validation returned a safe structured 400 response.

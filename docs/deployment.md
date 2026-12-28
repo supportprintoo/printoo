@@ -92,7 +92,7 @@ Before printing a production batch, verify:
 
 - the QR resolves on a phone using mobile data;
 - the shop is active and has at least one configured price rule;
-- the shop’s retention and payment settings are visible as intended;
+- the shop’s payment settings are visible as intended;
 - the printed QR still resolves after a frontend deployment.
 
 ## 7. Release checklist
