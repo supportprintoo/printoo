@@ -1,5 +1,5 @@
 import { checkoutPaymentSchema } from '../validators/payment.js';
-import { createRazorpayOrder, createUpiIntent, markCounterPayment, markUpiPayment, processRazorpayWebhook, verifyCheckoutPayment } from '../services/paymentService.js';
+import { createRazorpayOrder, createUpiIntent, markCounterPayment, processRazorpayWebhook, verifyCheckoutPayment } from '../services/paymentService.js';
 
 export async function createCustomerPayment(req, res) {
   res.status(201).json({ payment: await createRazorpayOrder(req.params.token) });
@@ -22,8 +22,4 @@ export async function receiveRazorpayWebhook(req, res) {
 
 export async function markCounterOrderPaid(req, res) {
   res.json({ payment: await markCounterPayment(req.params.id, req.shopId, req.user.id) });
-}
-
-export async function markUpiOrderPaid(req, res) {
-  res.json({ payment: await markUpiPayment(req.params.id, req.shopId, req.user.id) });
 }

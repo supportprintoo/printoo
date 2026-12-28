@@ -61,6 +61,7 @@ export async function getOwnerDocumentForPrint(orderId, shopId, fileId) {
   if (!supabaseStorage) throw new AppError(503, 'STORAGE_NOT_CONFIGURED', 'Document storage is not configured.');
 
   const order = await fetchOrder(orderId, shopId);
+  if (order.status === 'cancelled') throw new AppError(409, 'ORDER_CANCELLED', 'A cancelled order cannot be printed.');
   const file = (order.order_files ?? []).find((entry) => entry.id === fileId);
   if (!file) throw new AppError(404, 'DOCUMENT_NOT_FOUND', 'This document does not belong to the selected order.');
   if (file.deleted_at) throw new AppError(410, 'DOCUMENT_DELETED', 'This document has already been deleted.');
@@ -68,6 +69,13 @@ export async function getOwnerDocumentForPrint(orderId, shopId, fileId) {
   const { data: object, error: downloadError } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).download(file.storage_path);
   if (downloadError || !object) throw new AppError(502, 'DOCUMENT_DOWNLOAD_FAILED', 'The document could not be prepared for printing.');
   const buffer = Buffer.from(await object.arrayBuffer());
+  if (order.status !== 'completed') {
+    const completedAt = new Date().toISOString();
+    const { error: orderError } = await supabaseAdmin.from('orders').update({ status: 'completed', completed_at: completedAt, updated_at: completedAt }).eq('id', orderId).eq('shop_id', shopId);
+    if (orderError) throw orderError;
+    const { error: historyError } = await supabaseAdmin.from('order_status_history').insert({ order_id: orderId, shop_id: shopId, from_status: order.status, to_status: 'completed', changed_by: null, note: 'Order completed automatically when the shop started printing.' });
+    if (historyError) throw historyError;
+  }
   return { buffer, fileName: file.original_name, mimeType: file.detected_mime_type || 'application/octet-stream' };
 }
 

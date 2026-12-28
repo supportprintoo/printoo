@@ -1,5 +1,5 @@
-import { quoteSchema, createOrderFieldsSchema } from '../validators/order.js';
-import { createOrder, deleteOrderDocumentsByToken, getOrderStatusByToken, quoteOrder } from '../services/orderService.js';
+import { orderItemsSchema, quoteSchema, createOrderFieldsSchema } from '../validators/order.js';
+import { addOrderDocumentsByToken, createOrder, deleteOrderDocumentsByToken, getOrderStatusByToken, quoteOrder } from '../services/orderService.js';
 
 export async function createOrderQuote(req, res) {
   const input = quoteSchema.parse(req.body);
@@ -10,6 +10,11 @@ export async function submitOrder(req, res) {
   const input = createOrderFieldsSchema.parse(req.body);
   const result = await createOrder(input, req.files);
   res.status(201).json(result);
+}
+
+export async function addOrderDocuments(req, res) {
+  const items = orderItemsSchema.parse(JSON.parse(req.body.items || '[]'));
+  res.status(201).json(await addOrderDocumentsByToken(req.params.token, items, req.files));
 }
 
 export async function getOrderStatus(req, res) {

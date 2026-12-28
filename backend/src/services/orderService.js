@@ -167,6 +167,48 @@ export async function createOrder(input, files) {
   }
 }
 
+export async function addOrderDocumentsByToken(token, inputItems, files) {
+  requireDatabase();
+  if (!token || token.length < 32) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+  if (!files?.length) throw new AppError(400, 'DOCUMENTS_REQUIRED', 'Add at least one document.');
+  const { data: order, error: orderError } = await supabaseAdmin.from('orders')
+    .select('id, shop_id, status, payment_status, locked_total, order_files (id, deleted_at)')
+    .eq('tracking_token_hash', hashTrackingToken(token))
+    .maybeSingle();
+  if (orderError) throw orderError;
+  if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+  if (order.status === 'completed' || order.status === 'cancelled') throw new AppError(409, 'ORDER_CLOSED', 'Documents cannot be added after this order is closed.');
+  const activeFileCount = (order.order_files ?? []).filter((file) => !file.deleted_at).length;
+  if (activeFileCount + files.length > 10) throw new AppError(400, 'DOCUMENT_LIMIT_REACHED', 'An order can contain a maximum of 10 documents.');
+  if (order.payment_status === 'paid') throw new AppError(409, 'ADDITIONAL_PAYMENT_REQUIRED', 'This order is already paid. Create a new order for additional documents.');
+
+  const preparedFiles = await prepareFiles(files);
+  if (inputItems.length !== preparedFiles.length) throw new AppError(400, 'DOCUMENT_SETTINGS_MISMATCH', 'Each added document must have one set of printing settings.');
+  const items = inputItems.map((item, index) => ({ ...item, page_count: preparedFiles[index].pageCount ?? item.page_count ?? 1 }));
+  const pricing = await loadPricingForShop(supabaseAdmin, order.shop_id);
+  const price = calculateOrderPrice(items, pricing);
+  let uploaded = [];
+  let insertedFileIds = [];
+  try {
+    uploaded = await uploadToStorage(preparedFiles, order.shop_id, order.id);
+    const fileRows = uploaded.map((file, index) => ({ ...file, order_id: order.id, shop_id: order.shop_id, page_count: preparedFiles[index].pageCount, retention_minutes: 1440, expires_at: NO_AUTO_DELETE_EXPIRY }));
+    const { data: orderFiles, error: filesError } = await supabaseAdmin.from('order_files').insert(fileRows).select('id, original_name, page_count');
+    if (filesError) throw filesError;
+    insertedFileIds = orderFiles.map((file) => file.id);
+    const itemRows = items.map((item, index) => ({ order_id: order.id, order_file_id: orderFiles[index].id, description: preparedFiles[index].file.originalname, copies: item.copies, color_mode: item.color_mode, sides: item.sides, paper_size: item.paper_size, orientation: item.orientation, page_selection: item.page_selection, unit: price.breakdown[index].unit, unit_price: price.breakdown[index].print_rate, line_total: price.breakdown[index].line_total, pricing_snapshot: price.breakdown[index] }));
+    const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemRows);
+    if (itemsError) throw itemsError;
+    const newTotal = Number(order.locked_total) + price.total;
+    const { error: updateError } = await supabaseAdmin.from('orders').update({ estimated_total: newTotal, locked_total: newTotal, revised_total: newTotal, updated_at: new Date().toISOString() }).eq('id', order.id).eq('payment_status', 'pending');
+    if (updateError) throw updateError;
+    return { added_count: orderFiles.length, added_files: orderFiles, new_total: newTotal };
+  } catch (error) {
+    if (insertedFileIds.length) await supabaseAdmin.from('order_files').delete().in('id', insertedFileIds);
+    if (uploaded.length) await supabaseAdmin.storage.from(DOCUMENT_BUCKET).remove(uploaded.map((file) => file.storage_path));
+    throw error;
+  }
+}
+
 export async function getOrderStatusByToken(token) {
   requireDatabase();
   if (!token || token.length < 32) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');

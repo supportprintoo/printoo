@@ -1,6 +1,6 @@
 # Printoo Project Status
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 ## Completed phases
 
@@ -22,6 +22,9 @@ Updated: 2026-12-26
 - [x] Customer document submission fix: synchronized the selected-file list with the submit handler so uploaded documents remain available when the order is confirmed, including multi-file uploads up to the ten-file limit.
 - [x] Multipart upload fix: removed the global JSON content type from the frontend API client so the browser supplies the multipart boundary and the backend receives uploaded documents correctly.
 - [x] Printing workflow hardening: fixed customer tracking relation hydration, removed the owner web-page print action, added protected original-byte print streaming, preserved uploaded documents, and added digital print-request receipts.
+- [x] Print workflow simplification: the customer tracking bar now has only “Document reached shop” and “Print done”; the owner’s single Print document action completes the order and writes the completion event.
+- [x] Same-order additions: customers can add more documents from the tracking link, up to ten active documents, without scanning the shop QR again. Deleted documents free capacity.
+- [x] Payment workflow separation: counter payment remains an owner action; online payment no longer has an owner “mark paid” action and now uses Razorpay checkout verification when configured.
 
 ## Pending phases
 
@@ -35,7 +38,8 @@ Updated: 2026-12-26
 - Email confirmation settings can require a user to verify email and sign in before completing shop setup.
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
-- Direct UPI payment confirmation is intentionally owner-verified: a `upi://pay` link can open a UPI app and prefill the payment, but it cannot prove settlement without a PSP/bank webhook.
+- Browser printing cannot change a local printer driver’s duplex, colour or copy settings. Printoo applies the selected paper size/orientation to image print preparation and keeps the original image intact; true unattended printer control requires a local Printoo print agent/native integration.
+- Online payment confirmation requires Razorpay credentials and a configured Razorpay webhook on Railway. The application never marks an online payment paid from a client-side success screen alone.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 - Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
 
@@ -52,8 +56,8 @@ Updated: 2026-12-26
 - Google Auth: Google Cloud OAuth client created, Supabase provider enabled, production callback configured, and `support.printoo@gmail.com` added as a test user.
 - Railway PostgreSQL: schema executed and live readiness verified.
 - Supabase Storage: private `printease-documents` bucket created; backend upload path and signed owner print access connected. Automatic cleanup is disabled by product decision.
-- Document privacy: owner print action opens a short-lived signed URL in a print-only browser view without a download control; customers can choose 2/4/5/7/10 minutes or delete files immediately from the tracking link.
-- Direct UPI: implemented with shop-specific UPI IDs and owner verification; no Razorpay credentials are required for customer payments.
+- Document privacy: owner print action streams protected original bytes in a print-only browser frame without a download control; documents remain available until the customer or owner deletes them.
+- Razorpay checkout: customer checkout and signature/provider verification are wired; configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` on Railway before enabling online payment in production. The legacy direct UPI intent endpoint is not used by the customer UI.
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
 - Deployment: GitHub repository `supportprintoo/printoo` is connected; Railway backend is live at `https://printeasebackend-production.up.railway.app`; Railway frontend is live at `https://printeasefrontend-production.up.railway.app`; both Railway frontend domains target the Vite server's `$PORT` (currently 8080), production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and the release runbook are in place.
 - QR rollout: owner QR page generates permanent shop-slug PNG/SVG codes, supports copy/download/print, and does not encode customer or document data.
@@ -73,4 +77,4 @@ Updated: 2026-12-26
 
 ## Next development task
 
-Apply migration `database/railway/003_upi_payments.sql`, redeploy the Railway API/frontend, then run a staging UPI payment and owner-verification acceptance test before the first production QR print batch.
+Configure the Razorpay keys and webhook URL on Railway, then run a staging online-payment acceptance test and a physical-printer test for duplex/colour/copies before the first production QR print batch.
