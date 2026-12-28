@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../config/supabase.js';
+import { supabaseAdmin, supabaseStorage } from '../config/supabase.js';
 import { DOCUMENT_BUCKET } from '../config/upload.js';
 import { AppError } from '../utils/http.js';
 import { calculateOrderPrice, loadPricingForShop } from './pricingService.js';
@@ -38,7 +38,7 @@ function mapOrder(order) {
 async function fetchOrder(orderId, shopId) {
   const { data, error } = await supabaseAdmin
     .from('orders')
-    .select('*, order_files (id, storage_path, original_name, page_count, file_size_bytes, deleted_at), order_items (id, order_file_id, description, copies, color_mode, sides, paper_size, orientation, page_selection, unit, unit_price, line_total, pricing_snapshot), order_status_history (id, from_status, to_status, note, changed_by, created_at)')
+    .select('*, order_files (id, storage_path, original_name, detected_mime_type, page_count, file_size_bytes, deleted_at), order_items (id, order_file_id, description, copies, color_mode, sides, paper_size, orientation, page_selection, unit, unit_price, line_total, pricing_snapshot), order_status_history (id, from_status, to_status, note, changed_by, created_at)')
     .eq('id', orderId)
     .eq('shop_id', shopId)
     .maybeSingle();
@@ -54,6 +54,45 @@ async function signedFiles(order) {
     if (error) throw new AppError(502, 'DOCUMENT_LINK_FAILED', 'A secure document link could not be created.');
     return { id: file.id, original_name: file.original_name, page_count: file.page_count, file_size_bytes: file.file_size_bytes, signed_url: data.signedUrl, expires_in_seconds: 300 };
   }));
+}
+
+async function verifyStorageObjectRemoved(storagePath) {
+  const parts = storagePath.split('/');
+  const fileName = parts.pop();
+  const parent = parts.join('/');
+  const { data, error } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).list(parent, { search: fileName, limit: 1 });
+  if (error) throw error;
+  if ((data ?? []).some((entry) => entry.name === fileName)) throw new Error('Storage object still exists after deletion.');
+}
+
+export async function consumeOwnerDocument(orderId, shopId, fileId, actorUserId) {
+  requireDatabase();
+  if (!supabaseStorage) throw new AppError(503, 'STORAGE_NOT_CONFIGURED', 'Document storage is not configured.');
+
+  const order = await fetchOrder(orderId, shopId);
+  const file = (order.order_files ?? []).find((entry) => entry.id === fileId);
+  if (!file) throw new AppError(404, 'DOCUMENT_NOT_FOUND', 'This document does not belong to the selected order.');
+  if (file.deleted_at) throw new AppError(410, 'DOCUMENT_DELETED', 'This document has already been deleted.');
+
+  const { data: object, error: downloadError } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).download(file.storage_path);
+  if (downloadError || !object) throw new AppError(502, 'DOCUMENT_DOWNLOAD_FAILED', 'The document could not be prepared for printing.');
+  const buffer = Buffer.from(await object.arrayBuffer());
+
+  const { error: removeError } = await supabaseStorage.storage.from(DOCUMENT_BUCKET).remove([file.storage_path]);
+  if (removeError) throw new AppError(502, 'DOCUMENT_DELETE_FAILED', 'The document was not deleted after printing was started.');
+  try {
+    await verifyStorageObjectRemoved(file.storage_path);
+  } catch {
+    throw new AppError(502, 'DOCUMENT_DELETE_FAILED', 'The document was not deleted after printing was started.');
+  }
+
+  const deletedAt = new Date().toISOString();
+  const { error: updateError } = await supabaseAdmin.from('order_files').update({ deleted_at: deletedAt, deletion_claimed_at: null, last_deletion_error: null }).eq('id', file.id).eq('order_id', orderId);
+  if (updateError) throw updateError;
+  const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({ shop_id: shopId, actor_user_id: actorUserId, action: 'document.deleted_after_print', entity_type: 'order_file', entity_id: file.id, metadata: { original_name: file.original_name } });
+  if (auditError) throw auditError;
+
+  return { buffer, fileName: file.original_name, mimeType: file.detected_mime_type || 'application/octet-stream' };
 }
 
 export async function listOwnerOrders(shopId, query) {

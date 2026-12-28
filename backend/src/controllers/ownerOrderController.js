@@ -1,5 +1,5 @@
 import { orderListQuerySchema, orderRevisionSchema, statusUpdateSchema } from '../validators/ownerOrder.js';
-import { getOwnerOrder, listOwnerOrders, reviseOrder, updateOrderStatus } from '../services/ownerOrderService.js';
+import { consumeOwnerDocument, getOwnerOrder, listOwnerOrders, reviseOrder, updateOrderStatus } from '../services/ownerOrderService.js';
 
 export async function listOrders(req, res) {
   const query = orderListQuerySchema.parse(req.query);
@@ -8,6 +8,17 @@ export async function listOrders(req, res) {
 
 export async function getOrder(req, res) {
   res.json({ order: await getOwnerOrder(req.params.id, req.shopId) });
+}
+
+export async function printDocument(req, res) {
+  const document = await consumeOwnerDocument(req.params.id, req.shopId, req.params.fileId, req.user.id);
+  res.set({
+    'Content-Type': document.mimeType,
+    'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(document.fileName)}`,
+    'Content-Length': document.buffer.length,
+    'Cache-Control': 'no-store, private'
+  });
+  res.send(document.buffer);
 }
 
 export async function patchOrderStatus(req, res) {

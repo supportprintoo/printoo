@@ -171,7 +171,9 @@ export async function getOrderStatusByToken(token) {
   if (!token || token.length < 32) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
   const { data, error } = await supabaseAdmin
     .from('orders')
-    .select('id, order_number, status, payment_method, payment_status, estimated_total, submitted_at, shops (name, slug), order_files (id, original_name, expires_at, deleted_at)')
+    // The Railway query adapter hydrates relations from the selected foreign keys.
+    // Keep these columns in the projection even though they are not shown to the customer.
+    .select('id, shop_id, order_number, status, payment_method, payment_status, estimated_total, submitted_at, shops (name, slug), order_files (id, order_id, original_name, expires_at, deleted_at)')
     .eq('tracking_token_hash', hashTrackingToken(token))
     .maybeSingle();
   if (error) throw error;
