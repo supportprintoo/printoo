@@ -2,6 +2,7 @@
   "name": "printease",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "description": "Multi-tenant QR-based document printing SaaS platform",
   "workspaces": [
     "frontend",
@@ -12,6 +13,7 @@
     "dev:frontend": "npm --workspace frontend run dev",
     "start:frontend": "npm --workspace frontend run start",
     "dev:backend": "npm --workspace backend run dev",
+    "print-agent": "node print-agent/server.js",
     "build": "npm-run-all build:frontend build:backend",
     "build:frontend": "npm --workspace frontend run build",
     "build:backend": "npm --workspace backend run build",

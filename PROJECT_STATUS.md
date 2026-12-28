@@ -25,6 +25,9 @@ Updated: 2026-12-27
 - [x] Print workflow simplification: the customer tracking bar now has only “Document reached shop” and “Print done”; the owner’s single Print document action completes the order and writes the completion event.
 - [x] Same-order additions: customers can add more documents from the tracking link, up to ten active documents, without scanning the shop QR again. Deleted documents free capacity.
 - [x] Payment workflow separation: counter payment and direct UPI payment both require owner confirmation; Razorpay checkout/webhook confirmation is removed from the active payment flow.
+- [x] Local print routing prototype: Printoo Bridge can discover multiple OS printers, save separate B&W/colour/default printer profiles, route jobs by colour mode and allow a per-order printer override.
+- [x] Shop account deletion: the sidebar now opens a multi-question confirmation dialog; the backend validates the exact confirmation, removes owned-shop data and private storage objects, removes staff memberships, deletes platform-admin membership, and then deletes the Supabase Auth account.
+- [x] Printer setup visibility: onboarding step four now shows separate Windows and macOS installer choices, printer-bridge connection checking, and a dashboard continuation action.
 
 ## Pending phases
 
@@ -39,6 +42,7 @@ Updated: 2026-12-27
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
 - Browser printing cannot change a local printer driver’s duplex, colour or copy settings. Printoo applies the selected paper size/orientation to image print preparation and keeps the original image intact; true unattended printer control requires a local Printoo print agent/native integration.
+- The current Printoo Bridge is a developer-run Node service. Before shop rollout it must be packaged as a signed Windows/macOS installer with auto-start, one-time pairing and background updates so shop owners never open Terminal.
 - Direct UPI payment cannot prove bank settlement from a browser. Customers are sent to the shop UPI ID, then the owner verifies the transaction in the UPI app and marks the order paid.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 - Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
