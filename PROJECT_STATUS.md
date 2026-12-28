@@ -20,6 +20,7 @@ Updated: 2026-12-26
 - [x] Customer details validation: only customer name is required; mobile and email are optional, collection preference is a select menu, and the API accepts blank mobile values.
 - [x] Customer form registration fix: forwarded React Hook Form refs through the reusable name and collection-preference controls so entered values are read correctly on submit.
 - [x] Customer document submission fix: synchronized the selected-file list with the submit handler so uploaded documents remain available when the order is confirmed, including multi-file uploads up to the ten-file limit.
+- [x] Multipart upload fix: removed the global JSON content type from the frontend API client so the browser supplies the multipart boundary and the backend receives uploaded documents correctly.
 
 ## Pending phases
 
