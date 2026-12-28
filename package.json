@@ -6,7 +6,8 @@
   "description": "Multi-tenant QR-based document printing SaaS platform",
   "workspaces": [
     "frontend",
-    "backend"
+    "backend",
+    "desktop"
   ],
   "scripts": {
     "dev": "npm-run-all --parallel dev:frontend dev:backend",
@@ -14,6 +15,7 @@
     "start:frontend": "npm --workspace frontend run start",
     "dev:backend": "npm --workspace backend run dev",
     "print-agent": "node print-agent/server.js",
+    "bridge:dist": "npm --workspace desktop run dist",
     "build": "npm-run-all build:frontend build:backend",
     "build:frontend": "npm --workspace frontend run build",
     "build:backend": "npm --workspace backend run build",

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 
 const PORT = Number(process.env.PRINTOO_PRINT_AGENT_PORT || 8787);
@@ -160,8 +161,15 @@ const server = http.createServer(async (request, response) => {
   return writeJson(response, 404, { error: 'Not found.' }, origin);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+export { server };
+
+export function startPrintAgent() {
+  return new Promise((resolve) => server.listen(PORT, '127.0.0.1', () => {
   console.log(`Printoo local print agent listening on http://127.0.0.1:${PORT}`);
   console.log(`PRINTOO_PRINT_AGENT_TOKEN=${TOKEN}`);
   if (process.platform === 'win32') console.warn('Windows fallback uses the system Print verb; duplex/colour/copy control is strongest with macOS/Linux CUPS.');
-});
+    resolve(server);
+  }));
+}
+
+if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || '')) startPrintAgent();
