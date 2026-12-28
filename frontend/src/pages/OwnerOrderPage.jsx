@@ -63,27 +63,23 @@ export function OwnerOrderPage() {
 }
 
 async function printDocument(orderId, fileId, fileName, shopId, setError, onPrinted) {
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) { setError('Allow pop-ups for Printoo to open the print preview.'); return; }
-  printWindow.opener = null;
-  printWindow.document.title = `Printoo · ${fileName}`;
-  printWindow.document.body.innerHTML = '<p style="font:16px system-ui;padding:32px">Preparing the original document for printing…</p>';
   try {
     const { data: documentBlob } = await api.get(`/owner/orders/${orderId}/files/${fileId}/print?shop_id=${encodeURIComponent(shopId)}`, { responseType: 'blob' });
     const objectUrl = URL.createObjectURL(documentBlob);
-    if (documentBlob.type.startsWith('image/')) {
-      printWindow.document.open();
-      printWindow.document.write(`<!doctype html><html><head><title>Printoo · ${escapeHtml(fileName)}</title><style>@page{margin:0}html,body{margin:0;padding:0;background:#fff}body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start}img{display:block;width:auto;height:auto;max-width:100%;max-height:100vh}</style></head><body><img id="printoo-document" alt="${escapeHtml(fileName)}" src="${objectUrl}"></body></html>`);
-      printWindow.document.close();
-      printWindow.document.getElementById('printoo-document').addEventListener('load', () => window.setTimeout(() => printWindow.print(), 250), { once: true });
-    } else {
-      printWindow.onload = () => window.setTimeout(() => printWindow.print(), 900);
-      printWindow.location.href = objectUrl;
-    }
+    const printFrame = document.createElement('iframe');
+    printFrame.title = `Printoo print frame for ${fileName}`;
+    printFrame.setAttribute('aria-hidden', 'true');
+    printFrame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+    printFrame.onload = () => window.setTimeout(() => {
+      printFrame.contentWindow?.focus();
+      printFrame.contentWindow?.print();
+    }, documentBlob.type.startsWith('image/') ? 250 : 900);
+    printFrame.src = objectUrl;
+    document.body.appendChild(printFrame);
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    window.setTimeout(() => printFrame.remove(), 60_000);
     onPrinted();
   } catch (printError) {
-    printWindow.close();
     setError(printError.response?.data?.error?.message || 'The document could not be prepared for printing.');
   }
 }
@@ -93,4 +89,3 @@ function EditSelect({ label, value, onChange, options }) { return <label classNa
 function EditField({ label, ...props }) { return <label className="text-sm font-medium text-slate-700">{label}<input className="input mt-2" {...props} /></label>; }
 function Mini({ label, value }) { return <div className="rounded-lg bg-slate-50 p-2.5"><div className="text-[10px] uppercase tracking-wider text-slate-400">{label}</div><div className="mt-1 font-semibold capitalize text-ink">{value}</div></div>; }
 function Info({ label, value }) { return <div><div className="text-xs uppercase tracking-wider text-slate-400">{label}</div><div className="mt-1 break-words font-medium capitalize text-ink">{value}</div></div>; }
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character])); }
