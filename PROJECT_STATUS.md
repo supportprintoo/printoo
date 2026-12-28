@@ -24,7 +24,7 @@ Updated: 2026-12-27
 - [x] Printing workflow hardening: fixed customer tracking relation hydration, removed the owner web-page print action, added protected original-byte print streaming, preserved uploaded documents, and added digital print-request receipts.
 - [x] Print workflow simplification: the customer tracking bar now has only “Document reached shop” and “Print done”; the owner’s single Print document action completes the order and writes the completion event.
 - [x] Same-order additions: customers can add more documents from the tracking link, up to ten active documents, without scanning the shop QR again. Deleted documents free capacity.
-- [x] Payment workflow separation: counter payment remains an owner action; online payment no longer has an owner “mark paid” action and now uses Razorpay checkout verification when configured.
+- [x] Payment workflow separation: counter payment and direct UPI payment both require owner confirmation; Razorpay checkout/webhook confirmation is removed from the active payment flow.
 
 ## Pending phases
 
@@ -39,7 +39,7 @@ Updated: 2026-12-27
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
 - Browser printing cannot change a local printer driver’s duplex, colour or copy settings. Printoo applies the selected paper size/orientation to image print preparation and keeps the original image intact; true unattended printer control requires a local Printoo print agent/native integration.
-- Online payment confirmation requires Razorpay credentials and a configured Razorpay webhook on Railway. The application never marks an online payment paid from a client-side success screen alone.
+- Direct UPI payment cannot prove bank settlement from a browser. Customers are sent to the shop UPI ID, then the owner verifies the transaction in the UPI app and marks the order paid.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 - Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
 
@@ -57,7 +57,7 @@ Updated: 2026-12-27
 - Railway PostgreSQL: schema executed and live readiness verified.
 - Supabase Storage: private `printease-documents` bucket created; backend upload path and signed owner print access connected. Automatic cleanup is disabled by product decision.
 - Document privacy: owner print action streams protected original bytes in a print-only browser frame without a download control; documents remain available until the customer or owner deletes them.
-- Razorpay checkout: customer checkout and signature/provider verification are wired; configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` on Railway before enabling online payment in production. The legacy direct UPI intent endpoint is not used by the customer UI.
+- Direct UPI: the customer UI opens a `upi://pay` intent with the locked amount and shop UPI ID; owner confirmation is audited. Razorpay is not used by the active customer or owner payment flow.
 - Super admin: implemented behind `platform_admins` membership checks; requires bootstrapping at least one verified Auth user.
 - Deployment: GitHub repository `supportprintoo/printoo` is connected; Railway backend is live at `https://printeasebackend-production.up.railway.app`; Railway frontend is live at `https://printeasefrontend-production.up.railway.app`; both Railway frontend domains target the Vite server's `$PORT` (currently 8080), production environment validation, `/api/v1/health`, `/api/v1/ready`, CI workflow and the release runbook are in place.
 - QR rollout: owner QR page generates permanent shop-slug PNG/SVG codes, supports copy/download/print, and does not encode customer or document data.
@@ -77,4 +77,4 @@ Updated: 2026-12-27
 
 ## Next development task
 
-Configure the Razorpay keys and webhook URL on Railway, then run a staging online-payment acceptance test and a physical-printer test for duplex/colour/copies before the first production QR print batch.
+Run a staging UPI payment and owner-confirmation acceptance test, then run a physical-printer test for duplex/colour/copies before the first production QR print batch.

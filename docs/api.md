@@ -25,9 +25,6 @@ Protected endpoints require `Authorization: Bearer <Supabase access token>`.
 - `POST /owner/orders/:id/payment/counter` — owner/staff marks a counter payment as received; the operation is idempotent and audited.
 - `POST /owner/orders/:id/payment/upi` — owner/staff confirms a UPI payment after checking their UPI app; the operation is idempotent and audited.
 - `POST /orders/:token/payments/upi-intent` — server creates a direct `upi://pay` intent using the locked backend amount and the shop's compulsory UPI ID.
-- `POST /orders/:token/payments/razorpay` — server creates a Razorpay order from the locked backend amount.
-- `POST /orders/:token/payments/razorpay/verify` — server verifies checkout signature and provider payment state before marking the order paid.
-- `POST /payments/razorpay/webhook` — raw-body Razorpay webhook endpoint with signature verification and durable event idempotency.
 - `GET /admin/me` — server-authorized platform admin identity check.
 - `GET /admin/analytics?days=30` — aggregate shop, order, payment and subscription analytics.
 - `GET /admin/shops?status=active&search=...` — platform shop list without document content.

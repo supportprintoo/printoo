@@ -12,8 +12,6 @@ import { pricingRouter } from './routes/pricing.js';
 import { ownerOrdersRouter } from './routes/ownerOrders.js';
 import { adminRouter } from './routes/admin.js';
 import { paymentDetailsRouter } from './routes/paymentDetails.js';
-import { receiveRazorpayWebhook } from './controllers/paymentController.js';
-import { asyncHandler } from './utils/http.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export const app = express();
@@ -29,7 +27,6 @@ app.use(cors({
   credentials: true
 }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
-app.post('/api/v1/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: '1mb' }), asyncHandler(receiveRazorpayWebhook));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/v1/health', (_req, res) => {
