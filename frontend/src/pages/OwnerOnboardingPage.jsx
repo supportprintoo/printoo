@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { extractShop } from '../services/owner.js';
 
 const steps = [
   { title: 'Shop details', caption: 'Create your workspace', icon: Store },
@@ -34,12 +35,13 @@ export function OwnerOnboardingPage() {
     let active = true;
     api.get('/shops/mine').then(({ data }) => {
       if (!active) return;
-      const existing = (data.memberships ?? []).find((membership) => membership.role === 'owner' && membership.shops);
-      if (existing?.shops) {
-        api.get(`/owner/payment-details?shop_id=${existing.shops.id}`).then(({ data: paymentData }) => {
+      const existing = (data.memberships ?? []).find((membership) => membership.role === 'owner');
+      const existingShop = extractShop(existing);
+      if (existingShop) {
+        api.get(`/owner/payment-details?shop_id=${existingShop.id}`).then(({ data: paymentData }) => {
           if (paymentData.payment_details?.upi_id) navigate('/owner', { replace: true });
-          else { setShop(existing.shops); setStep(3); setChecking(false); }
-        }).catch(() => { setShop(existing.shops); setStep(3); setChecking(false); });
+          else { setShop(existingShop); setStep(3); setChecking(false); }
+        }).catch(() => { setShop(existingShop); setStep(3); setChecking(false); });
       } else setChecking(false);
     }).catch(() => { if (active) setChecking(false); });
     return () => { active = false; };

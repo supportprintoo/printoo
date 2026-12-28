@@ -87,7 +87,10 @@ export async function getShopsForUser(userId) {
   requireDatabase();
   const { data, error } = await supabaseAdmin
     .from('shop_users')
-    .select('role, shops (*)')
+    // Include shop_id because the Railway query adapter uses it to hydrate
+    // the nested shops relation. Omitting it made every owner membership look
+    // like it had no shop in the frontend.
+    .select('role, shop_id, shops (*)')
     .eq('user_id', userId)
     .order('created_at', { ascending: true });
 

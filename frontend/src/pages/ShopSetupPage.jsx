@@ -3,6 +3,7 @@ import { Store } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
+import { extractShop } from '../services/owner.js';
 import { supabase } from '../lib/supabase.js';
 
 export function ShopSetupPage() {
@@ -17,7 +18,7 @@ export function ShopSetupPage() {
     api.get('/shops/mine').then(({ data }) => {
       const memberships = data.memberships ?? [];
       setExistingShops(memberships);
-      if (memberships.some((membership) => membership.role === 'owner' && membership.shops)) navigate('/owner', { replace: true });
+      if (memberships.some((membership) => membership.role === 'owner' && extractShop(membership))) navigate('/owner', { replace: true });
     }).catch(() => {});
   }, [navigate]);
 

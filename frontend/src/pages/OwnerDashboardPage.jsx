@@ -64,6 +64,7 @@ export function OwnerDashboardPage() {
   }, [location.state]);
 
   if (loading) return <div className="grid min-h-screen place-items-center text-slate-500"><LoaderCircle className="animate-spin text-brand-600" /></div>;
+  if (!shop && error) return <OwnerLoadError message={error} />;
   if (!shop) return <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10"><div className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-600">Owner workspace</div><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Good to see you.</h1><div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><Store className="text-brand-600" /><h2 className="mt-4 font-semibold text-ink">Finish setting up your shop</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Create your shop profile, pricing and payment receiving details to open your dashboard.</p><Link to="/owner/setup" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700">Start setup <ArrowRight size={16} /></Link></div></div>;
 
   const today = new Date().toDateString();
@@ -85,3 +86,4 @@ export function OwnerDashboardPage() {
 }
 
 function Stat({ icon, label, value, note, delay }) { return <div className="animate-fade-up rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl" style={{ animationDelay: delay }}><div className="flex items-center justify-between"><div className="text-sm font-medium text-slate-500">{label}</div><div className="text-brand-600">{icon}</div></div><div className="mt-5 text-3xl font-black tracking-tight text-ink">{value}</div><div className="mt-1 text-xs text-slate-400">{note}</div></div>; }
+function OwnerLoadError({ message }) { return <div className="mx-auto max-w-3xl px-6 py-12 lg:px-10"><div className="rounded-3xl border border-red-200 bg-white p-8 shadow-soft"><div className="text-sm font-semibold uppercase tracking-[0.16em] text-red-600">Workspace unavailable</div><h1 className="mt-3 text-2xl font-black text-ink">We couldn’t load your shop.</h1><p className="mt-2 text-sm leading-6 text-slate-600">{message}</p><button onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white">Retry</button></div></div>; }

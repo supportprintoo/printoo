@@ -3,6 +3,7 @@ import { CheckCircle2, CircleDollarSign, LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
+import { extractShop } from '../services/owner.js';
 
 const ruleCatalog = [
   { key: 'bw_single', label: 'B&W single-sided', unit: 'page', hint: 'Charged per printed page' },
@@ -31,9 +32,9 @@ export function PricingPage() {
         let currentShop = handedOffShop;
         if (!currentShop) {
           const { data } = await api.get('/auth/me');
-          const membership = data.memberships?.find((entry) => entry.role === 'owner' && entry.shops);
-          if (!membership?.shops) throw new Error('Create a shop before configuring pricing.');
-          currentShop = membership.shops;
+          const membership = data.memberships?.find((entry) => entry.role === 'owner');
+          currentShop = extractShop(membership);
+          if (!currentShop) throw new Error('Your shop could not be loaded. Refresh and try again.');
         }
         const { data } = await api.get(`/owner/pricing?shop_id=${currentShop.id}`);
         if (active) {
