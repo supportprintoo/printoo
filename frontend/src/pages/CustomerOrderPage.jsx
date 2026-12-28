@@ -13,6 +13,7 @@ export function CustomerOrderPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const inputRef = useRef(null);
+  const documentsRef = useRef([]);
   const [shop, setShop] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [dragging, setDragging] = useState(false);
@@ -22,6 +23,12 @@ export function CustomerOrderPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [retentionMinutes, setRetentionMinutes] = useState(2);
   const { register, handleSubmit, setValue, formState: { isSubmitting, errors } } = useForm({ defaultValues: { payment_method: 'counter' } });
+
+  function replaceDocuments(nextOrUpdater) {
+    const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(documentsRef.current) : nextOrUpdater;
+    documentsRef.current = next;
+    setDocuments(next);
+  }
 
   useEffect(() => {
     api.get(`/shops/${slug}`).then(({ data }) => setShop(data.shop)).catch((error) => setShopError(error.response?.data?.error?.message || 'Shop not found.'));
@@ -63,16 +70,18 @@ export function CustomerOrderPage() {
       } else if (['jpg', 'jpeg', 'png'].includes(extension)) pageCount = 1;
       next.push({ id: `${file.name}-${file.lastModified}-${Math.random()}`, file, pageCount, settings: { ...baseSettings, page_count: pageCount ?? 1 } });
     }
-    setDocuments((current) => [...current, ...next].slice(0, 10));
+    if (next.length) setEstimateError('');
+    replaceDocuments((current) => [...current, ...next].slice(0, 10));
   }
 
   function updateDocument(id, key, value) {
-    setDocuments((current) => current.map((document) => document.id === id ? { ...document, settings: { ...document.settings, [key]: value } } : document));
+    replaceDocuments((current) => current.map((document) => document.id === id ? { ...document, settings: { ...document.settings, [key]: value } } : document));
   }
 
   async function submit(values) {
+    const selectedDocuments = documentsRef.current;
     setEstimateError('');
-    if (!documents.length) {
+    if (!selectedDocuments.length) {
       setEstimateError('Add at least one document before submitting your order.');
       return;
     }
@@ -85,8 +94,8 @@ export function CustomerOrderPage() {
     Object.entries(values).forEach(([key, value]) => formData.append(key, value ?? ''));
     formData.append('shop_slug', slug);
     formData.append('retention_minutes', String(retentionMinutes));
-    formData.append('items', JSON.stringify(documents.map(({ settings }) => settings)));
-    documents.forEach(({ file }) => formData.append('documents', file));
+    formData.append('items', JSON.stringify(selectedDocuments.map(({ settings }) => settings)));
+    selectedDocuments.forEach(({ file }) => formData.append('documents', file));
     try {
       // Let Axios/browser set the multipart boundary. Manually setting this
       // header can make Multer reject an otherwise valid upload.
@@ -106,7 +115,7 @@ export function CustomerOrderPage() {
     <main className="mx-auto max-w-2xl px-5 py-7">
       <div className="mb-7"><div className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">New print order</div><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Upload your documents</h1><p className="mt-2 text-sm leading-6 text-slate-500">Choose settings for each document. The final amount is calculated by the shop’s private pricing rules on the server.</p></div>
       <form onSubmit={handleSubmit(submit)} className="space-y-5">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold text-ink">Documents</h2><span className="text-xs text-slate-400">{documents.length}/10</span></div><div onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }} onClick={() => inputRef.current?.click()} className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition ${dragging ? 'border-brand-500 bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}><UploadCloud className="mx-auto text-brand-600" size={30} /><p className="mt-3 text-sm font-semibold text-ink">Drop files here or browse</p><p className="mt-1 text-xs text-slate-400">PDF, DOC, DOCX, JPG or PNG · up to 25 MB each</p><input ref={inputRef} type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} /></div>{documents.length === 0 && <p className="mt-4 text-center text-xs text-slate-400">Add at least one document to continue.</p>}<div className="mt-4 space-y-4">{documents.map((document) => <DocumentCard key={document.id} document={document} onChange={updateDocument} onRemove={(id) => setDocuments((current) => current.filter((entry) => entry.id !== id))} />)}</div></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold text-ink">Documents</h2><span className="text-xs text-slate-400">{documents.length}/10</span></div><div onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }} onClick={() => inputRef.current?.click()} className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition ${dragging ? 'border-brand-500 bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}><UploadCloud className="mx-auto text-brand-600" size={30} /><p className="mt-3 text-sm font-semibold text-ink">Drop files here or browse</p><p className="mt-1 text-xs text-slate-400">PDF, DOC, DOCX, JPG or PNG · up to 25 MB each</p><input ref={inputRef} type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} /></div>{documents.length === 0 && <p className="mt-4 text-center text-xs text-slate-400">Add at least one document to continue.</p>}<div className="mt-4 space-y-4">{documents.map((document) => <DocumentCard key={document.id} document={document} onChange={updateDocument} onRemove={(id) => replaceDocuments((current) => current.filter((entry) => entry.id !== id))} />)}</div></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Document privacy timer</h2><div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1.4fr] sm:items-end"><Select label="Delete documents after" value={String(retentionMinutes)} onChange={(value) => setRetentionMinutes(Number(value))} options={retentionOptions.map(([value, label]) => [String(value), label])} /><p className="text-sm leading-6 text-slate-500">Private files are deleted automatically after this time. You can also delete them manually from your tracking page.</p></div></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Your details</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><Field label="Name" required error={errors.customer_name?.message} {...register('customer_name', { required: 'Enter your name.' })} /><Field label="Mobile number (optional)" type="tel" {...register('customer_mobile')} /><Field label="Email (optional)" type="email" {...register('customer_email')} /><SelectField label="Collection preference" {...register('collection_preference')} options={[["", "Choose a collection preference"], ["collect_at_shop", "Collect at shop"], ["someone_else", "Someone else will collect"]]} /></div><div className="mt-4"><label className="mb-2 block text-sm font-medium text-slate-700">Special instructions (optional)</label><textarea className="input min-h-24 resize-y" placeholder="Anything the print operator should know?" {...register('special_instructions')} /></div></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-semibold text-ink">Payment</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{paymentMethods.counter && <PaymentOption value="counter" label="Pay at shop" description="Pay when you collect your documents." register={register} />}{paymentMethods.online && <PaymentOption value="online" label="Pay online" description="Secure online payment at checkout." register={register} />}</div>{!paymentMethods.counter && !paymentMethods.online && <p className="mt-3 text-sm text-amber-700">This shop has not enabled a payment method yet.</p>}</section>
