@@ -15,7 +15,7 @@ export function OrderTrackingPage() {
   const [deleteMessage, setDeleteMessage] = useState('');
   const load = useCallback(() => api.get(`/orders/${token}/status`).then(({ data }) => setOrder(data.order)).catch(() => setError('This tracking link is invalid or has expired.')), [token]);
 
-  useEffect(() => { let active = true; const refresh = () => load().catch(() => { if (active) setError('This tracking link is invalid or has expired.'); }); refresh(); const interval = setInterval(refresh, 15000); return () => { active = false; clearInterval(interval); }; }, [load]);
+  useEffect(() => { let active = true; const refresh = () => load().catch(() => { if (active) setError('This tracking link is invalid or has expired.'); }); refresh(); const interval = setInterval(refresh, 5000); return () => { active = false; clearInterval(interval); }; }, [load]);
 
   async function deleteDocuments() {
     if (!window.confirm('Delete all uploaded documents now? Your order and payment records will remain.')) return;

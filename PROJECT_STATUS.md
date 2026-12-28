@@ -16,6 +16,7 @@ Updated: 2026-12-26
 - [x] Printoo owner workspace refinement: unified sign-in/create-account screen, Google loading state and account selection prompt, immutable account email during shop setup, lowercase usernames, setup removed from the completed-shop navigation, collapsible desktop sidebar, active orders/payment/shop settings pages, polished dashboard cards, five-second live queue refresh and configured public QR links.
 - [x] Public content: About Printoo section and footer with current-year all-rights-reserved notice.
 - [x] Owner membership resolution fix: Railway `/auth/me` now includes `shop_id` when hydrating nested shop memberships; the previous omission caused every owner page to incorrectly show the empty-shop setup state.
+- [x] Customer order submission fix: removed the browser multipart-header override, added visible required-field errors and estimate gating, clearer upload/network errors, and five-second order tracking refresh after submission.
 
 ## Pending phases
 
