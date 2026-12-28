@@ -17,6 +17,7 @@ Updated: 2026-12-26
 - [x] Public content: About Printoo section and footer with current-year all-rights-reserved notice.
 - [x] Owner membership resolution fix: Railway `/auth/me` now includes `shop_id` when hydrating nested shop memberships; the previous omission caused every owner page to incorrectly show the empty-shop setup state.
 - [x] Customer order submission fix: removed the browser multipart-header override, added visible required-field errors and estimate gating, clearer upload/network errors, and five-second order tracking refresh after submission.
+- [x] Customer details validation: only customer name is required; mobile and email are optional, collection preference is a select menu, and the API accepts blank mobile values.
 
 ## Pending phases
 

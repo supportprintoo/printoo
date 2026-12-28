@@ -19,7 +19,7 @@ const customerRetentionSchema = z.preprocess(
 export const createOrderFieldsSchema = z.object({
   shop_slug: z.string().trim().min(2).max(80),
   customer_name: z.string().trim().min(1).max(120),
-  customer_mobile: z.string().trim().min(7).max(30),
+  customer_mobile: z.string().trim().max(30).optional().or(z.literal('')),
   customer_email: z.string().trim().email().max(254).optional().or(z.literal('')),
   special_instructions: z.string().trim().max(1000).optional().or(z.literal('')),
   collection_preference: z.string().trim().max(80).optional().or(z.literal('')),

@@ -115,7 +115,7 @@ export async function createOrder(input, files) {
     order_number: createOrderNumber(),
     tracking_token_hash: tracking.hash,
     customer_name: input.customer_name,
-    customer_mobile: input.customer_mobile,
+    customer_mobile: input.customer_mobile || '',
     customer_email: input.customer_email || null,
     special_instructions: input.special_instructions || null,
     collection_preference: input.collection_preference || null,
