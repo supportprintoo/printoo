@@ -28,6 +28,7 @@ Updated: 2026-12-27
 - [x] Local print routing prototype: Printoo Bridge can discover multiple OS printers, save separate B&W/colour/default printer profiles, route jobs by colour mode and allow a per-order printer override.
 - [x] Shop account deletion: the sidebar now opens a multi-question confirmation dialog; the backend validates the exact confirmation, removes owned-shop data and private storage objects, removes staff memberships, deletes platform-admin membership, and then deletes the Supabase Auth account.
 - [x] Printer setup visibility: onboarding step four now shows separate Windows and macOS installer choices, printer-bridge connection checking, and a dashboard continuation action.
+- [x] Printoo Bridge package flow: added a public `/bridge` package page, direct installer asset links, local health polling and automatic return to onboarding after the bridge starts; Electron packaging and tagged Windows/macOS CI release builds are configured.
 
 ## Pending phases
 
@@ -42,7 +43,7 @@ Updated: 2026-12-27
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
 - Browser printing cannot change a local printer driver’s duplex, colour or copy settings. Printoo applies the selected paper size/orientation to image print preparation and keeps the original image intact; true unattended printer control requires a local Printoo print agent/native integration.
-- The current Printoo Bridge is a developer-run Node service. Before shop rollout it must be packaged as a signed Windows/macOS installer with auto-start, one-time pairing and background updates so shop owners never open Terminal.
+- Printoo Bridge installers are built from Electron with auto-start and a background tray service. Production rollout still needs Apple Developer ID and Windows code-signing certificates to remove OS security warnings, plus one-time pairing for multi-shop deployments.
 - Direct UPI payment cannot prove bank settlement from a browser. Customers are sent to the shop UPI ID, then the owner verifies the transaction in the UPI app and marks the order paid.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 - Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
@@ -74,6 +75,7 @@ Updated: 2026-12-27
 - `npm run build`: passed for frontend and backend.
 - Visual refresh build: passed; the existing non-blocking Vite bundle-size warning remains.
 - Local API smoke test: `GET /api/v1/health` returned `{"status":"ok","service":"printease-api"}`; `/api/v1/ready` correctly returned 503 without Supabase credentials; order validation returned a safe structured 400 response.
+- Bridge package build: local macOS arm64 DMG and ZIP built successfully with Electron Builder; Windows and macOS release artifacts are configured in the `bridge-v0.1.0` GitHub Actions workflow.
 - Railway smoke test: `/api/v1/health` returned `{"status":"ok","service":"printease-api"}` and `/api/v1/ready` returned `{"status":"ready","checks":{"postgres":true,"supabase_auth_storage":true}}`; the production frontend login page loads.
 - Frontend build emits a non-blocking bundle-size warning for the main application chunk; PDF parsing is lazy-loaded into a separate chunk.
 - Owner setup dashboard handoff fix: verified with a production frontend build and backend regression suite; the overview no longer depends on a stale membership lookup immediately after payment setup.
