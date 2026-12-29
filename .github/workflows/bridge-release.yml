@@ -32,6 +32,9 @@ jobs:
 
   build-windows:
     runs-on: windows-latest
+    env:
+      WIN_CSC_LINK: ${{ secrets.PRINTOO_WINDOWS_CERTIFICATE_BASE64 }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.PRINTOO_WINDOWS_CERTIFICATE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
