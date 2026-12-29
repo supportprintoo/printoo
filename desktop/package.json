@@ -20,7 +20,7 @@
     "artifactName": "Printoo-Bridge-${version}-${os}-${arch}.${ext}",
     "files": ["main.mjs"],
     "extraResources": [{ "from": "../print-agent/server.js", "to": "agent/server.js" }],
-    "mac": { "category": "public.app-category.business", "identity": "-", "hardenedRuntime": false, "target": ["dmg", "zip"] },
+    "mac": { "category": "public.app-category.business", "hardenedRuntime": true, "notarize": true, "forceCodeSigning": true, "target": ["dmg", "zip"] },
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true },
     "directories": { "output": "dist" }

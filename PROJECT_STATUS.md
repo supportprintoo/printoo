@@ -43,7 +43,7 @@ Updated: 2026-12-27
 - A shop must configure its own pricing rules before customers can submit an order; no universal sample prices are inserted.
 - Customer-initiated refunds and paid-order amount adjustments remain deferred; verified refund webhook reconciliation is included.
 - Browser printing cannot change a local printer driver’s duplex, colour or copy settings. Printoo applies the selected paper size/orientation to image print preparation and keeps the original image intact; true unattended printer control requires a local Printoo print agent/native integration.
-- Printoo Bridge installers are built from Electron with auto-start and a background tray service. The macOS build is ad-hoc signed and valid on disk; production rollout still needs Apple Developer ID notarization and Windows code-signing certificates to remove OS security warnings, plus one-time pairing for multi-shop deployments.
+- Printoo Bridge release signing is now gated: macOS builds require a Developer ID Application certificate, hardened runtime and Apple notarization credentials before the workflow can publish an installer. The previous ad-hoc package must not be used for production.
 - Direct UPI payment cannot prove bank settlement from a browser. Customers are sent to the shop UPI ID, then the owner verifies the transaction in the UPI app and marks the order paid.
 - Google OAuth is currently in Google Cloud testing mode and is limited to the configured test user until the app is published/verified.
 - Google’s account chooser title is owned by Google’s OAuth consent-screen configuration, not by React or Supabase client code. To replace the `sureqzqmimmtohcniben.supabase.co` label with `Printoo`, the Google Cloud OAuth consent screen application name must be set to `Printoo` for the connected OAuth client.
@@ -76,6 +76,7 @@ Updated: 2026-12-27
 - Visual refresh build: passed; the existing non-blocking Vite bundle-size warning remains.
 - Local API smoke test: `GET /api/v1/health` returned `{"status":"ok","service":"printease-api"}`; `/api/v1/ready` correctly returned 503 without Supabase credentials; order validation returned a safe structured 400 response.
 - Bridge package build: local macOS arm64 DMG and ZIP built successfully with Electron Builder; Windows and macOS release artifacts are configured in the `bridge-v0.1.0` GitHub Actions workflow.
+- Bridge signing gate: `.github/workflows/bridge-release.yml` now fails closed when the required Apple certificate/API-key secrets are missing, preventing Gatekeeper-blocked macOS packages from being released.
 - Railway smoke test: `/api/v1/health` returned `{"status":"ok","service":"printease-api"}` and `/api/v1/ready` returned `{"status":"ready","checks":{"postgres":true,"supabase_auth_storage":true}}`; the production frontend login page loads.
 - Frontend build emits a non-blocking bundle-size warning for the main application chunk; PDF parsing is lazy-loaded into a separate chunk.
 - Owner setup dashboard handoff fix: verified with a production frontend build and backend regression suite; the overview no longer depends on a stale membership lookup immediately after payment setup.
